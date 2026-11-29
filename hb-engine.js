@@ -68,6 +68,39 @@ function hbLeastSquares(A, b){
   }
   return x;
 }
+/* Lawson-Hanson NNLS: أقل مربعات مع شرط إن كل الكميات ≥ 0 (min ‖Ax−b‖ بشرط x ≥ 0).
+   بنستخدمه لما حل HydroBuddy العادي (hbLeastSquares) يطلّع كمية سالبة لسماد: قصّ السالب لصفر مش بيدّي أحسن حل ممكن، أما NNLS فبيدّيه.
+   A (m×n) ، b (m) ← x (n ≥ 0). المشكلة الفرعية (على الأسمدة المسموحة بس) بنحلها بنفس hbLeastSquares. */
+function hbNnls(A, b){
+  var m = A.length, n = m ? A[0].length : 0, x = [], passive = [], i, j, k;
+  for(j=0;j<n;j++){ x.push(0); passive.push(false); }
+  if(!m || !n) return x;
+  var tol = 1e-10;
+  function gradient(){   // w = Aᵀ(b − Ax)
+    var r = [], w = [], s;
+    for(i=0;i<m;i++){ s = b[i]; for(j=0;j<n;j++) s -= A[i][j] * x[j]; r.push(s); }
+    for(j=0;j<n;j++){ s = 0; for(i=0;i<m;i++) s += A[i][j] * r[i]; w.push(s); }
+    return w;
+  }
+  for(var outer=0; outer<3*n+10; outer++){
+    var w = gradient(), best = -1, bv = tol;
+    for(j=0;j<n;j++) if(!passive[j] && w[j] > bv){ bv = w[j]; best = j; }
+    if(best < 0) break;
+    passive[best] = true;
+    for(var inner=0; inner<3*n+10; inner++){
+      var idx = []; for(j=0;j<n;j++) if(passive[j]) idx.push(j);
+      var sub = A.map(function(row){ return idx.map(function(c){ return row[c]; }); });
+      var z = hbLeastSquares(sub, b), ok = true;
+      for(k=0;k<idx.length;k++) if(z[k] <= tol){ ok = false; break; }
+      if(ok){ for(k=0;k<idx.length;k++) x[idx[k]] = z[k]; break; }
+      var alpha = 1;
+      for(k=0;k<idx.length;k++) if(z[k] <= tol){ var d = x[idx[k]] - z[k]; if(d > 0){ var al = x[idx[k]] / d; if(al < alpha) alpha = al; } }
+      for(k=0;k<idx.length;k++) x[idx[k]] += alpha * (z[k] - x[idx[k]]);
+      for(k=0;k<idx.length;k++) if(x[idx[k]] <= tol){ x[idx[k]] = 0; passive[idx[k]] = false; }
+    }
+  }
+  return x;
+}
 /* الحساب الكامل.
    in: {
      subs:[{name, formula, comp:{key:%}, purity(0-1), liquid, cost(لكل ١٠٠٠ وحدة), conc:'A'|'B'|'C'|'0'|'', amount(وزن الستوك الحالي), fixed(وزن مثبّت)}],
@@ -105,12 +138,18 @@ function hbCompute(inp){
       if(!(target[j] > 0) || j === dofIdx) continue;
       var sum = 0, fixedPpm = 0;
       for(i=0;i<n;i++){ sum += contrib[j][i]; fixedPpm += pre[i] * contrib[j][i]; }
-      if(sum === 0){ out.error = {code:'noSource', element:HB_EL[j].n}; return out; }
+      var deficit = target[j] - water[j] - fixedPpm;
+      if(sum === 0){
+        if(deficit <= Math.max(0.005, 0.01 * target[j])) continue;   // مفيش سماد فيه العنصر ده، بس مياه المصدر محققة الهدف أصلًا: مفيش حاجة تتحل
+        out.error = {code:'noSource', element:HB_EL[j].n}; return out;
+      }
       rows.push(contrib[j].slice());
-      rhs.push(target[j] - water[j] - fixedPpm);
+      rhs.push(deficit);
     }
     if(!rows.length){ out.error = {code:'noTargets'}; return out; }
     sol = hbLeastSquares(rows, rhs);
+    var anyNeg = false; for(i=0;i<n;i++) if(sol[i] < -1e-9) anyNeg = true;
+    if(anyNeg){ sol = hbNnls(rows, rhs); out.warnings.push({code:'nnls'}); }   // حل HydroBuddy العادي طلّع سالب: نعيد الحساب بشرط عدم السلبية بدل قصّ السالب
   }
   var net = [], ge = [], ie = [];
   var vErr = (+inp.volumeErr >= 0 ? +inp.volumeErr : 0.1) * 0.001, wErr = +inp.weightErr >= 0 ? +inp.weightErr : 0.01;
@@ -240,4 +279,4 @@ function hbRatios(R){
   ];
 }
 /*HB-END*/
-if(typeof module !== 'undefined') module.exports = {HB_EL:HB_EL, hbCompute:hbCompute, hbLeastSquares:hbLeastSquares, hbRatios:hbRatios, hbRound:hbRound, hbUnitFactor:hbUnitFactor};
+if(typeof module !== 'undefined') module.exports = {HB_EL:HB_EL, hbCompute:hbCompute, hbLeastSquares:hbLeastSquares, hbNnls:hbNnls, hbRatios:hbRatios, hbRound:hbRound, hbUnitFactor:hbUnitFactor};

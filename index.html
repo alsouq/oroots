@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P7NwGm6C6y0/eHwzBhDo5BJlKyxKcTmz3DErWOaBGxs=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TI1p7oRzl47y6FLVxIeKmIiwQCiSBfJRol/7ov1cKG8=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -1808,9 +1808,6 @@
   var ANION_KEYS = ['N_NO3','P','S','Cl'];
   var ION_VALENCE = {N_NH4:1, K:1, Ca:2, Mg:2, N_NO3:1, P:1, S:2, Cl:1};
   var ION_ATOMIC_WEIGHT = {N_NH4:14.007, K:39.098, Ca:40.078, Mg:24.305, N_NO3:14.007, P:30.974, S:32.06, Cl:35.45};
-  /* Limiting molar ionic conductivities at 25°C (S·cm²/mol) — standard physical-chemistry
-     constants (Atkins). H2PO4- and SO4(2-) referenced per mole of P / S respectively. */
-
   /* Guaranteed-analysis % by weight. Macros use standard commercial label values;
      simple-hydrate micros (sulfates, boric acid, sodium molybdate) computed from
      molecular weights; chelates use standard industry Fe% (DTPA 11%, EDTA 13%).
@@ -1904,6 +1901,39 @@ function hbLeastSquares(A, b){
   }
   return x;
 }
+/* Lawson-Hanson NNLS: أقل مربعات مع شرط إن كل الكميات ≥ 0 (min ‖Ax−b‖ بشرط x ≥ 0).
+   بنستخدمه لما حل HydroBuddy العادي (hbLeastSquares) يطلّع كمية سالبة لسماد: قصّ السالب لصفر مش بيدّي أحسن حل ممكن، أما NNLS فبيدّيه.
+   A (m×n) ، b (m) ← x (n ≥ 0). المشكلة الفرعية (على الأسمدة المسموحة بس) بنحلها بنفس hbLeastSquares. */
+function hbNnls(A, b){
+  var m = A.length, n = m ? A[0].length : 0, x = [], passive = [], i, j, k;
+  for(j=0;j<n;j++){ x.push(0); passive.push(false); }
+  if(!m || !n) return x;
+  var tol = 1e-10;
+  function gradient(){   // w = Aᵀ(b − Ax)
+    var r = [], w = [], s;
+    for(i=0;i<m;i++){ s = b[i]; for(j=0;j<n;j++) s -= A[i][j] * x[j]; r.push(s); }
+    for(j=0;j<n;j++){ s = 0; for(i=0;i<m;i++) s += A[i][j] * r[i]; w.push(s); }
+    return w;
+  }
+  for(var outer=0; outer<3*n+10; outer++){
+    var w = gradient(), best = -1, bv = tol;
+    for(j=0;j<n;j++) if(!passive[j] && w[j] > bv){ bv = w[j]; best = j; }
+    if(best < 0) break;
+    passive[best] = true;
+    for(var inner=0; inner<3*n+10; inner++){
+      var idx = []; for(j=0;j<n;j++) if(passive[j]) idx.push(j);
+      var sub = A.map(function(row){ return idx.map(function(c){ return row[c]; }); });
+      var z = hbLeastSquares(sub, b), ok = true;
+      for(k=0;k<idx.length;k++) if(z[k] <= tol){ ok = false; break; }
+      if(ok){ for(k=0;k<idx.length;k++) x[idx[k]] = z[k]; break; }
+      var alpha = 1;
+      for(k=0;k<idx.length;k++) if(z[k] <= tol){ var d = x[idx[k]] - z[k]; if(d > 0){ var al = x[idx[k]] / d; if(al < alpha) alpha = al; } }
+      for(k=0;k<idx.length;k++) x[idx[k]] += alpha * (z[k] - x[idx[k]]);
+      for(k=0;k<idx.length;k++) if(x[idx[k]] <= tol){ x[idx[k]] = 0; passive[idx[k]] = false; }
+    }
+  }
+  return x;
+}
 /* الحساب الكامل.
    in: {
      subs:[{name, formula, comp:{key:%}, purity(0-1), liquid, cost(لكل ١٠٠٠ وحدة), conc:'A'|'B'|'C'|'0'|'', amount(وزن الستوك الحالي), fixed(وزن مثبّت)}],
@@ -1941,12 +1971,18 @@ function hbCompute(inp){
       if(!(target[j] > 0) || j === dofIdx) continue;
       var sum = 0, fixedPpm = 0;
       for(i=0;i<n;i++){ sum += contrib[j][i]; fixedPpm += pre[i] * contrib[j][i]; }
-      if(sum === 0){ out.error = {code:'noSource', element:HB_EL[j].n}; return out; }
+      var deficit = target[j] - water[j] - fixedPpm;
+      if(sum === 0){
+        if(deficit <= Math.max(0.005, 0.01 * target[j])) continue;   // مفيش سماد فيه العنصر ده، بس مياه المصدر محققة الهدف أصلًا: مفيش حاجة تتحل
+        out.error = {code:'noSource', element:HB_EL[j].n}; return out;
+      }
       rows.push(contrib[j].slice());
-      rhs.push(target[j] - water[j] - fixedPpm);
+      rhs.push(deficit);
     }
     if(!rows.length){ out.error = {code:'noTargets'}; return out; }
     sol = hbLeastSquares(rows, rhs);
+    var anyNeg = false; for(i=0;i<n;i++) if(sol[i] < -1e-9) anyNeg = true;
+    if(anyNeg){ sol = hbNnls(rows, rhs); out.warnings.push({code:'nnls'}); }   // حل HydroBuddy العادي طلّع سالب: نعيد الحساب بشرط عدم السلبية بدل قصّ السالب
   }
   var net = [], ge = [], ie = [];
   var vErr = (+inp.volumeErr >= 0 ? +inp.volumeErr : 0.1) * 0.001, wErr = +inp.weightErr >= 0 ? +inp.weightErr : 0.01;
@@ -2296,7 +2332,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "5e48b6d997ba";
+var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -6045,16 +6081,6 @@ var I18N_DICT = {}; var I18N_VER = "5e48b6d997ba";
     ANION_KEYS.forEach(function(k){ anions += (finalPpm[k]||0)/ION_ATOMIC_WEIGHT[k]*ION_VALENCE[k]; });
     return {cations:cations, anions:anions, diff:cations-anions};
   }
-
-  /* ---------- EC estimate (Kohlrausch's law, ideal-dilution limiting conductivities,
-     with an empirical 0.9 factor for ion-interaction effects at real fertigation
-     strength — always confirm against a real EC meter). ---------- */
-
-
-  /* Lawson-Hanson Non-Negative Least Squares: solves min ||Ax-b|| subject to x>=0.
-     Standard, well-established numerical method for exactly this kind of mixture/
-     blend problem (n fertilizers, m target elements, amounts can't be negative). */
-
 
   /* ---------- tasks (reuse the generic date-keyed readings pattern, source='tasks', no systemId) ---------- */
   function escH(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -10170,6 +10196,7 @@ var I18N_DICT = {}; var I18N_VER = "5e48b6d997ba";
   function hbWarnText(w){
     var side = w.side ? ' '+w.side : '';
     if(w.code === 'unused') return '«'+w.name+'» مش مستخدم في الحل النهائي — شيله من الاختيار تحصل على حل أحسن.';
+    if(w.code === 'nnls') return 'الحل العادي طلّع كمية سالبة لبعض الأسمدة، فاتحسبت الخلطة بحل لا يسمح بالسالب (أقرب مطابقة ممكنة للأهداف بالأسمدة المختارة). راجع الخطأ الإجمالي لكل عنصر قبل ما تعتمدها.';
     if(w.code === 'ge') return 'الخطأ الإجمالي في '+w.element+' عالي (فوق ١٠٠٪) — غالبًا مفيش مجموعة أسمدة مناسبة، جرّب أسمدة تانية.';
     if(w.code === 'ie') return 'خطأ دقة الأجهزة في '+w.element+' عالي (فوق ١٠٠٪) — حضّر حجم أكبر أو محلول أكثر تركيزًا.';
     if(w.code === 'caSulfate') return 'المحلول'+side+' فيه كالسيوم وكبريت مع بعض (مشكلة كبيرة — ترسيب جبس). متحضّرش كده.';

@@ -41,6 +41,48 @@ assert.strictEqual(an.ec, 2.446);
 const x = E.hbLeastSquares([[1, 1, 0], [0, 1, 1]], [2, 2]);
 assert(Math.abs(x[0] + x[1] - 2) < 1e-12 && Math.abs(x[1] + x[2] - 2) < 1e-12);
 assert(Math.abs(x[0] - 2/3) < 1e-9 && Math.abs(x[1] - 4/3) < 1e-9);
+
+// ===== NNLS (Lawson-Hanson): لما الحل العادي يطلّع سالب، الحل الأمثل مع شرط عدم السلبية أحسن من قصّ السالب لصفر =====
+const resid = (A, b, v) => Math.sqrt(b.reduce((sum, bi, i) => { const a = A[i].reduce((q, c, j) => q + c * v[j], 0); return sum + (a - bi) ** 2; }, 0));
+{
+  const A = [[1, 1], [1, 2], [1, 3]], b = [3, 2, 1], u = E.hbLeastSquares(A, b), n = E.hbNnls(A, b);
+  assert(Math.abs(u[0] - 4) < 1e-9 && Math.abs(u[1] + 1) < 1e-9, 'الحل العادي فيه سالب');
+  assert(Math.abs(n[0] - 2) < 1e-9 && Math.abs(n[1]) < 1e-12, 'NNLS: [2, 0]');
+  assert(resid(A, b, n) < resid(A, b, u.map(v => Math.max(0, v))) - 1, 'NNLS أحسن من قصّ السالب');
+  // أنظمة عشوائية: x ≥ 0، مش أسوأ من القصّ، وشروط KKT (الميل ≤ 0 للأصفار و= 0 للموجب)
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for(let t = 0; t < 60; t++){
+    const m = 3 + Math.floor(rnd() * 5), nn = 2 + Math.floor(rnd() * 5), AA = [], bb = [];
+    for(let i = 0; i < m; i++){ AA.push(Array.from({length: nn}, () => rnd() < 0.3 ? 0 : rnd() * 3)); bb.push(rnd() * 10 - 2); }
+    const x = E.hbNnls(AA, bb), ls = E.hbLeastSquares(AA, bb);
+    assert(x.every(v => v >= 0), 'كل الكميات ≥ 0');
+    assert(resid(AA, bb, x) <= resid(AA, bb, ls.map(v => Math.max(0, v))) + 1e-7, 'مش أسوأ من قصّ السالب');
+    const r = bb.map((bi, i) => bi - AA[i].reduce((q, c, j) => q + c * x[j], 0));
+    for(let j = 0; j < nn; j++){ const w = AA.reduce((q, row, i) => q + row[j] * r[i], 0); assert(w < 1e-6, 'KKT: ميل موجب لسماد مش مستخدم'); if(x[j] > 1e-9) assert(Math.abs(w) < 1e-6, 'KKT: ميل مش صفر لسماد مستخدم'); }
+  }
+}
+// في الخلطة: الأسمدة اللي سالبة بتتحسب بـ NNLS (مع تنبيه)، والكميات كلها ≥ 0، والخلطة العادية (من غير سالب) زي ما هي من غير تنبيه
+assert(!r.warnings.some(w => w.code === 'nnls'), 'عيّنة HydroBuddy: من غير تنبيه NNLS');
+{
+  const subsN = [{name:'نترات كالسيوم', comp:{N_NO3:15.5, Ca:19}, purity:1, cost:0, conc:'A', fixed:0, amount:0}, {name:'نترات بوتاسيوم', comp:{N_NO3:13, K:38}, purity:1, cost:0, conc:'A', fixed:0, amount:0},
+    {name:'كبريتات ماغنسيوم', comp:{Mg:9.86, S:13}, purity:1, cost:0, conc:'B', fixed:0, amount:0}, {name:'MKP', comp:{P:22.7, K:28.2}, purity:1, cost:0, conc:'B', fixed:0, amount:0}];
+  const run = (tg, w) => E.hbCompute({subs:subsN, solve:true, targets:tg, water:w, volumeL:100, factor:1, ab:false, dof:'S', siMode:'Si', ec:'lmc'});
+  // ماية فيها كالسيوم أكتر من الهدف، فالحل العادي بيطلّع نترات الكالسيوم سالبة
+  const rn = run({N_NO3:150, K:200, Ca:60, Mg:40, P:30}, {Ca:140, K:5, Mg:10});
+  assert(!rn.error, JSON.stringify(rn.error));
+  assert(rn.amounts.every(a => a >= 0), 'كل الكميات ≥ 0');
+  assert(rn.warnings.some(w => w.code === 'nnls'), 'تنبيه إن الحل اتحسب بـ NNLS');
+}
+// مياه المصدر محققة الهدف أصلًا: مفيش سماد فيه الفوسفور ومش مشكلة (قبل كده: noSource)
+{
+  const subsK = [{name:'نترات كالسيوم', comp:{N_NO3:15.5, Ca:19}, purity:1, cost:0, conc:'', fixed:0, amount:0}, {name:'نترات بوتاسيوم', comp:{N_NO3:13, K:38}, purity:1, cost:0, conc:'', fixed:0, amount:0}];
+  const base2 = {subs:subsK, solve:true, volumeL:100, factor:1, ab:false, dof:'S', siMode:'Si', ec:'lmc'};
+  const ok2 = E.hbCompute(Object.assign({targets:{N_NO3:150, K:200, Ca:120, P:10}, water:{P:10, K:5}}, base2));
+  assert(!ok2.error, 'الماية محققة الفوسفور: ' + JSON.stringify(ok2.error));
+  assert.strictEqual(ok2.ppm[2], 10, 'الفوسفور من الماية بس = 10');
+  const bad2 = E.hbCompute(Object.assign({targets:{N_NO3:150, K:200, Ca:120, P:10}, water:{P:2, K:5}}, base2));
+  assert.deepStrictEqual(bad2.error, {code:'noSource', element:'P'}, 'عجز حقيقي في الفوسفور ومفيش مصدر: لسه خطأ');
+}
 // تطابق النسخة المضمّنة في index.html
 const eng = fs.readFileSync(path.join(__dirname, '../hb-engine.js'), 'utf8'), idx = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const blk = s => s.slice(s.indexOf('/*HB-BEGIN*/'), s.indexOf('/*HB-END*/') + 10);
