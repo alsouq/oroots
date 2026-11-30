@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-N+NqUnuDamMr4VgjFDQfvAnu0x2k9jG8WbUTwSKnB4Y=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K13R10EkxBhlZrIPEGiT17aVYCOcRyOIOGkzizeSRAM=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
+var I18N_DICT = {}; var I18N_VER = "68d42c33e0e9";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -8401,6 +8401,21 @@ var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
       '<h4 style="margin:10px 0 2px;">٥) إزاي اتحدّدت الريات</h4><p style="margin:2px 0;line-height:1.9;">'+evTxt+'</p></details>';
   }
 
+  /* مستوى الثقة في تقدير الاحتياج: بيعتمد على جودة المدخلات الفعلية (مش رقم دقة): قراءات اليوم، مصدر الإشعاع، سرعة الهواء ومعامل المحصول. التقدير تقدير، فقارنه بالاستهلاك الفعلي. */
+  function irrConfidence(prof, e, a){
+    var pts = 4, why = [], bad = [];
+    var today = prof.hours.filter(function(h){ return h.src === 'today'; }).length;
+    if(prof.nToday >= 4 && today >= 6) why.push('قراءات الصوبة النهارده كفاية ('+prof.nToday+')');
+    else { pts--; bad.push(prof.nToday ? 'قراءات النهارده قليلة ('+prof.nToday+') فالحرارة والرطوبة في باقي اليوم من إمبارح' : 'مفيش قراءات النهارده، فالحساب بقراءات إمبارح'); }
+    if(prof.noRad){ pts -= 2; bad.push('مفيش قراءات إضاءة (لوكس)، فالإشعاع صفر والاحتياج النهاري ناقص'); }
+    else if(prof.outdoor && prof.tauFrom === 'today' && prof.tauN >= 5) why.push('الإشعاع من نفاذية الغطاء ('+prof.tauN+' قراءة لوكس) وطقس برّه');
+    else if(prof.outdoor){ pts--; bad.push('نفاذية الغطاء من '+(prof.tauFrom === 'yest' ? 'إمبارح' : 'قراءات قليلة')); }
+    else { pts--; bad.push('الإشعاع مقدّر من شكل الشمس مش من طقس برّه'); }
+    if(a && a.wind && parseFloat(a.wind) !== 0.5) why.push('سرعة الهواء مكتوبة ('+a.wind+' م/ث)'); else bad.push('سرعة الهواء افتراضية 0.5 م/ث');
+    if(a && a.kc !== '' && a.kc != null) why.push('Kc مكتوب يدويًا ('+a.kc+')'); else { pts--; bad.push('Kc من الجدول العام للمحصول، معايرته من الاستهلاك الفعلي بتحسّن الدقة'); }
+    var level = pts >= 4 ? 'high' : (pts >= 2 ? 'mid' : 'low');
+    return {level:level, why:why, bad:bad};
+  }
   function renderIrrigAdvisor(box, sysId){
     if(!box) return;
     var sys = getSystem(sysId); if(!sys){ box.innerHTML = ''; return; }
@@ -8450,6 +8465,8 @@ var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
       } else {
         sched = '<p class="hint help-note" style="margin-top:10px;">ده نظام ورقيات (NFT): المياه بتتدوّر في الأنابيب، فالأرقام فوق هي اللي النبات بيستهلكه (امتصاص + تبخّر) وبتتعوّض من الخزان. قارنها بالنقص اليومي في الخزان. برامج التشغيل (ON/OFF) بتفضل من «جدول الري» فوق.</p>';
       }
+      var cf = irrConfidence(prof, e, a), cfLbl = {high:'عالي', mid:'متوسط', low:'منخفض'}[cf.level];
+      out += '<div class="view-only-banner" style="background:var(--'+(cf.level==='high' ? 'good-soft' : (cf.level==='mid' ? 'tank-soft' : 'alert-soft'))+');color:var(--'+(cf.level==='high' ? 'good' : (cf.level==='mid' ? 'tank' : 'alert'))+');"><strong>مستوى الثقة في التقدير: '+cfLbl+'</strong> — ده تقدير للاسترشاد ومش أمر ري. قارنه بالاستهلاك الفعلي قبل ما تغيّر الجدول.'+(cf.bad.length ? '<ul style="margin:4px 0 0;padding-inline-start:18px;">'+cf.bad.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>' : '')+'</div>';
       out += bars+sched+'<details class="chart-card" style="margin-top:10px;"'+((prof.haveOut && prof.tau !== null && prof.tau < 0.55) ? ' open' : '')+'><summary style="cursor:pointer;font-weight:800;">🌤️ مقارنة جوه وبرّه الصوبة (نفاذية الغطاء)</summary>'+irrCompareHtml(prof, todayStr())+'</details>'+(prof ? irrAdvDetails(prof, res, a, e, fruit, plants, totalLpm, gh) : '')+'<p class="hint help-note" style="margin-top:10px;">الحساب بمعادلة FAO-56 Penman-Monteith بالساعة (الحرارة والرطوبة من قراءات '+(prof.nToday ? ('اليوم ('+prof.nToday+' قراءة)') : '')+(prof.nYest ? ((prof.nToday ? ' وإمبارح' : 'إمبارح')+' ('+prof.nYest+')') : '')+'، والباقي من بروفايل إمبارح) والإشعاع '+(prof.outdoor ? ('= نفاذية الغطاء ('+Math.round(prof.tau*100)+'٪) × إشعاع برّه الصوبة بالساعة') : 'من اللوكس بشكل جيب الشمس')+'، × معامل المحصول Kc'+(e.leach ? ' ÷ (1 − الغسيل)' : '')+'. تقدير استرشادي من قراءات مسجّلة (مش قياس مباشر): كل ما القراءات أكتر وأدق (حساسات) كل ما اتحسّن، وراقب النبات والصرف وعدّل الكمية.</p>';
     }
     out += irrCalibHtml(sysId, gh, e, a, plants, fruit, plan, edit);
@@ -14783,10 +14800,10 @@ var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
   }
   function qExportOrdersCSV(){
     var lines = [['التاريخ','رقم الطلب','العميل','الصنف','الوحدة','المطلوب','اتفرز','التنفيذ %','ملاحظة'].map(csvEscape).join(',')];
-    qRepOrdersList().forEach(function(o){ (o.items||[]).forEach(function(it){
-      if(qRep.product && cropKey(it.product)!==cropKey(qRep.product)) return;
-      var got = qSortedForOrder(o, it.product, it.unit);
-      lines.push([o.date, o.orderNo, o.customer, it.product, Q_UNITS[it.unit||'kg'], it.required, got, Math.round(qPct(got, qNum(it.required))*100)/100, o.notes||''].map(csvEscape).join(','));
+    qRepOrdersList().forEach(function(o){ qOrderNeeds(o).forEach(function(nd){
+      if(qRep.product && cropKey(nd.product)!==cropKey(qRep.product)) return;
+      var got = qSortedForOrder(o, nd.product, nd.unit);
+      lines.push([o.date, o.orderNo, o.customer, nd.product, Q_UNITS[nd.unit||'kg'], nd.required, got, Math.round(qPct(got, nd.required)*100)/100, o.notes||''].map(csvEscape).join(','));
     }); });
     qSaveCsv(lines, 'oroots-orders');
   }
@@ -14810,9 +14827,9 @@ var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
       var u = Object.keys(r.byUnit).map(function(k){ var x = r.byUnit[k]; return qFmt(x.srt)+'/'+qFmt(x.rec)+' '+Q_UNITS[k]+' — فاقد '+qFmt(x.waste)+' ('+qFmt(qPct(x.waste, x.rec))+'%)'; }).join('<br>');
       return '<tr><td>'+escH(qSortLabel(r.o))+(r.o.orderNo?(' <span class="pr-small">طلب #'+escH(r.o.orderNo)+'</span>'):'')+'</td><td>'+u+'</td></tr>'; }).join('');
     var ordRows = ords.map(function(o){
-      var lines = (o.items||[]).filter(function(it){ return !qRep.product || cropKey(it.product)===cropKey(qRep.product); }).map(function(it){
-        var req = qNum(it.required), got = qSortedForOrder(o, it.product, it.unit);
-        return escH(it.product)+': مطلوب '+qFmt(req)+' '+Q_UNITS[it.unit||'kg']+' — اتفرز '+qFmt(got)+' ('+qFmt(qPct(got, req))+'%)'; }).join('<br>');
+      var lines = qOrderNeeds(o).filter(function(nd){ return !qRep.product || cropKey(nd.product)===cropKey(qRep.product); }).map(function(nd){
+        var req = nd.required, got = qSortedForOrder(o, nd.product, nd.unit);
+        return escH(nd.product)+': مطلوب '+qFmt(req)+' '+Q_UNITS[nd.unit||'kg']+' — اتفرز '+qFmt(got)+' ('+qFmt(qPct(got, req))+'%)'; }).join('<br>');
       return lines ? '<tr><td>'+escH(qOrderLabel(o))+'<div class="pr-small">'+escH(o.date)+'</div></td><td>'+lines+'</td></tr>' : ''; }).join('');
     var cs = qComplaints.filter(function(c){ return qInRange(c.date); }), byType = {};
     cs.forEach(function(c){ var t = c.type||'أخرى'; byType[t] = (byType[t]||0) + 1; });
@@ -14836,11 +14853,11 @@ var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
     if(!list.length){ toast('مفيش طلبات في الفترة دي'); return; }
     var rows = '', tot = {};
     list.forEach(function(o, idx){
-      var items = o.items||[], n = Math.max(items.length, 1);
+      var items = qOrderNeeds(o), n = Math.max(items.length, 1);
       var lead = '<td rowspan="'+n+'" class="num">'+(idx+1)+'</td><td rowspan="'+n+'">'+escH(o.date||'')+'</td><td rowspan="'+n+'">'+escH(o.orderNo ? ('#'+o.orderNo) : '—')+'</td><td rowspan="'+n+'">'+escH(o.customer||'—')+(o.notes?('<div class="pr-small">'+escH(o.notes)+'</div>'):'')+'</td>';
       if(!items.length){ rows += '<tr>'+lead+'<td colspan="4" class="pr-empty">بدون أصناف</td></tr>'; return; }
       items.forEach(function(it, k){
-        var u = it.unit||'kg', req = qNum(it.required), got = qSortedForOrder(o, it.product, u);
+        var u = it.unit||'kg', req = it.required, got = qSortedForOrder(o, it.product, u);
         var t = tot[u] || (tot[u] = {req:0, got:0}); t.req += req; t.got += got;
         rows += '<tr>'+(k===0 ? lead : '')+'<td>'+escH(it.product)+' <span class="pr-small">('+Q_UNITS[u]+')</span></td><td class="num">'+qFmt(req)+'</td><td class="num">'+qFmt(got)+'</td><td class="num">'+qFmt(qPct(got, req))+'%</td></tr>';
       });
@@ -14873,12 +14890,12 @@ var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
     }).catch(function(){ qPrintHtml('تقرير فرز المادة الخام', escH(qSortLabel(o)), qOrderItemsTable(o, true)); });
   }
   function qPrintOrder(o){
-    var rows = (o.items||[]).map(function(it){
-      var req = qNum(it.required), got = qSortedForOrder(o, it.product, it.unit);
-      return '<tr><td><strong>'+escH(it.product)+'</strong></td><td class="num">'+qFmt(req)+' '+Q_UNITS[it.unit||'kg']+'</td><td class="num">'+qFmt(got)+'</td><td class="num">'+qFmt(qPct(got, req))+'%</td></tr>';
+    var rows = qOrderNeeds(o).map(function(it){
+      var req = it.required, got = qSortedForOrder(o, it.product, it.unit);
+      return '<tr><td><strong>'+escH(it.product)+'</strong>'+(it.from.length ? ' <span class="pr-small">(من: '+escH(it.from.join('، '))+')</span>' : '')+'</td><td class="num">'+qFmt(req)+' '+Q_UNITS[it.unit||'kg']+'</td><td class="num">'+qFmt(got)+'</td><td class="num">'+qFmt(qPct(got, req))+'%</td></tr>';
     }).join('');
     logAudit('export','quality','طباعة طلب '+qOrderLabel(o));
-    qPrintHtml('طلب', escH(qOrderLabel(o))+' — '+escH(o.date)+(o.notes?(' — '+escH(o.notes)):''), '<table><thead><tr><th>الصنف</th><th>المطلوب</th><th>اتفرز</th><th>التنفيذ</th></tr></thead><tbody>'+rows+'</tbody></table>');
+    qPrintHtml('طلب', escH(qOrderLabel(o))+' — '+escH(o.date)+(o.notes?(' — '+escH(o.notes)):''), '<table><thead><tr><th>المادة الخام</th><th>المطلوب</th><th>اتفرز</th><th>التنفيذ</th></tr></thead><tbody>'+rows+'</tbody></table>');
   }
 
   /* ----- الشكاوى ----- */

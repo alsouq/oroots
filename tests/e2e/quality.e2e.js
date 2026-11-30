@@ -48,5 +48,12 @@ run('الجودة: ميكس ← مواد خام', async ({T, startServer, openPa
   await A.p.click('#q-nav [data-v="forecast"]'); await sleep(600);
   const fc = await A.p.$eval('#q-view', e => e.innerText);
   T.ok(/باتافيا خضراء/.test(fc) && /سلق أحمر/.test(fc), 'التوقّع فيه الأصناف اللي جوه الميكس', fc.slice(0, 200));
+  // ===== الطباعة: طباعة الأوردر بتفتح الميكس لمواده الخام (مش اسم الميكس) =====
+  await A.p.evaluate(() => { window.print = function(){}; });
+  await A.p.click('#q-nav [data-v="orders"]'); await sleep(500);
+  await A.p.evaluate(() => document.querySelector('.q-order .q-print-order').click()); await sleep(500);
+  const pr = await A.p.$eval('#print-report', e => e.innerText);
+  T.ok(/باتافيا خضراء/.test(pr) && /سلق أحمر/.test(pr), 'طباعة الأوردر فيها المواد الخام', pr.slice(0, 300));
+  T.ok(!/ليفي ميكس 88\s*\n/.test(pr.replace(/\(من:[^)]*\)/g, '')), 'مفيش صف باسم الميكس نفسه', pr.slice(0, 300));
   T.eq(A.errs, [], 'مفيش أخطاء في الصفحة');
 });

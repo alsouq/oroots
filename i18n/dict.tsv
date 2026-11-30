@@ -5630,3 +5630,18 @@ PHI {} يوم: أقرب حصاد متوقع {} قبل ما المدة تخلص (
 اتحفظت معايرة الإضاءة	Light calibration saved	Light calibration saved
 معايرة الإضاءة: {} / {}	Light calibration: {0} / {1}	Light calibration: {0} / {1}
 رجعت الافتراضي	Reset to default	Reset to default
+قراءات الصوبة النهارده كفاية ({})	Today's greenhouse readings are sufficient ({0})	Today's greenhouse readings are sufficient ({0})
+قراءات النهارده قليلة ({}) فالحرارة والرطوبة في باقي اليوم من إمبارح	Few readings today ({0}), so the rest of the day's temperature and humidity come from yesterday	Few readings today ({0}), so the rest of the day's temperature and humidity come from yesterday
+مفيش قراءات النهارده، فالحساب بقراءات إمبارح	No readings today, so the calculation uses yesterday's readings	No readings today, so the calculation uses yesterday's readings
+مفيش قراءات إضاءة (لوكس)، فالإشعاع صفر والاحتياج النهاري ناقص	No light (lux) readings, so radiation is zero and the daytime demand is understated	No light (lux) readings, so radiation is zero and the daytime demand is understated
+الإشعاع من نفاذية الغطاء ({} قراءة لوكس) وطقس برّه	Radiation is derived from cover transmittance ({0} lux readings) and outdoor weather	Radiation is derived from cover transmittance ({0} lux readings) and outdoor weather
+نفاذية الغطاء من {}	Cover transmittance from {0}	Cover transmittance from {0}
+قراءات قليلة	few readings	few readings
+الإشعاع مقدّر من شكل الشمس مش من طقس برّه	Radiation is estimated from the sun's geometry, not from outdoor weather	Radiation is estimated from the sun's geometry, not from outdoor weather
+سرعة الهواء مكتوبة ({} م/ث)	Air speed is set ({0} m/s)	Air speed is set ({0} m/s)
+سرعة الهواء افتراضية # م/ث	Air speed is the default # m/s	Air speed is the default # m/s
+Kc مكتوب يدويًا ({})	Kc entered manually ({0})	Kc entered manually ({0})
+Kc من الجدول العام للمحصول، معايرته من الاستهلاك الفعلي بتحسّن الدقة	Kc is from the general crop table; calibrating it from actual consumption improves accuracy	Kc is from the general crop table; calibrating it from actual consumption improves accuracy
+مستوى الثقة في التقدير: {}	Estimate confidence: {0}	Estimate confidence: {0}
+— ده تقدير للاسترشاد ومش أمر ري. قارنه بالاستهلاك الفعلي قبل ما تغيّر الجدول.{}	— This is a guiding estimate, not an irrigation order. Compare it with actual consumption before changing the schedule.{0}	— This is a guiding estimate, not an irrigation order. Compare it with actual consumption before changing the schedule.{0}
+(من: {})	(from: {0})	(from: {0})
