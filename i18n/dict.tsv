@@ -5643,5 +5643,5 @@ PHI {} يوم: أقرب حصاد متوقع {} قبل ما المدة تخلص (
 Kc مكتوب يدويًا ({})	Kc entered manually ({0})	Kc entered manually ({0})
 Kc من الجدول العام للمحصول، معايرته من الاستهلاك الفعلي بتحسّن الدقة	Kc is from the general crop table; calibrating it from actual consumption improves accuracy	Kc is from the general crop table; calibrating it from actual consumption improves accuracy
 مستوى الثقة في التقدير: {}	Estimate confidence: {0}	Estimate confidence: {0}
-— ده تقدير للاسترشاد ومش أمر ري. قارنه بالاستهلاك الفعلي قبل ما تغيّر الجدول.{}	— This is a guiding estimate, not an irrigation order. Compare it with actual consumption before changing the schedule.{0}	— This is a guiding estimate, not an irrigation order. Compare it with actual consumption before changing the schedule.{0}
+— ده تقدير للاسترشاد ومش أمر ري. قارنه بالاستهلاك الفعلي قبل ما تغيّر الجدول.	— This is a guiding estimate, not an irrigation order. Compare it with actual consumption before changing the schedule.	— This is a guiding estimate, not an irrigation order. Compare it with actual consumption before changing the schedule.
 (من: {})	(from: {0})	(from: {0})

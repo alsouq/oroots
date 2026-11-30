@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K13R10EkxBhlZrIPEGiT17aVYCOcRyOIOGkzizeSRAM=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-alKr6V7gvS6foPlh3jfrFuagbPQcqai9dPZY46twqfU=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "68d42c33e0e9";
+var I18N_DICT = {}; var I18N_VER = "8d1ec22a5d8d";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -8466,7 +8466,7 @@ var I18N_DICT = {}; var I18N_VER = "68d42c33e0e9";
         sched = '<p class="hint help-note" style="margin-top:10px;">ده نظام ورقيات (NFT): المياه بتتدوّر في الأنابيب، فالأرقام فوق هي اللي النبات بيستهلكه (امتصاص + تبخّر) وبتتعوّض من الخزان. قارنها بالنقص اليومي في الخزان. برامج التشغيل (ON/OFF) بتفضل من «جدول الري» فوق.</p>';
       }
       var cf = irrConfidence(prof, e, a), cfLbl = {high:'عالي', mid:'متوسط', low:'منخفض'}[cf.level];
-      out += '<div class="view-only-banner" style="background:var(--'+(cf.level==='high' ? 'good-soft' : (cf.level==='mid' ? 'tank-soft' : 'alert-soft'))+');color:var(--'+(cf.level==='high' ? 'good' : (cf.level==='mid' ? 'tank' : 'alert'))+');"><strong>مستوى الثقة في التقدير: '+cfLbl+'</strong> — ده تقدير للاسترشاد ومش أمر ري. قارنه بالاستهلاك الفعلي قبل ما تغيّر الجدول.'+(cf.bad.length ? '<ul style="margin:4px 0 0;padding-inline-start:18px;">'+cf.bad.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>' : '')+'</div>';
+      out += '<div class="view-only-banner" style="background:var(--'+(cf.level==='high' ? 'good-soft' : (cf.level==='mid' ? 'tank-soft' : 'alert-soft'))+');color:var(--'+(cf.level==='high' ? 'good' : (cf.level==='mid' ? 'tank' : 'alert'))+');"><strong>مستوى الثقة في التقدير: '+cfLbl+'</strong> <span>— ده تقدير للاسترشاد ومش أمر ري. قارنه بالاستهلاك الفعلي قبل ما تغيّر الجدول.</span>'+(cf.bad.length ? '<ul style="margin:4px 0 0;padding-inline-start:18px;">'+cf.bad.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>' : '')+'</div>';
       out += bars+sched+'<details class="chart-card" style="margin-top:10px;"'+((prof.haveOut && prof.tau !== null && prof.tau < 0.55) ? ' open' : '')+'><summary style="cursor:pointer;font-weight:800;">🌤️ مقارنة جوه وبرّه الصوبة (نفاذية الغطاء)</summary>'+irrCompareHtml(prof, todayStr())+'</details>'+(prof ? irrAdvDetails(prof, res, a, e, fruit, plants, totalLpm, gh) : '')+'<p class="hint help-note" style="margin-top:10px;">الحساب بمعادلة FAO-56 Penman-Monteith بالساعة (الحرارة والرطوبة من قراءات '+(prof.nToday ? ('اليوم ('+prof.nToday+' قراءة)') : '')+(prof.nYest ? ((prof.nToday ? ' وإمبارح' : 'إمبارح')+' ('+prof.nYest+')') : '')+'، والباقي من بروفايل إمبارح) والإشعاع '+(prof.outdoor ? ('= نفاذية الغطاء ('+Math.round(prof.tau*100)+'٪) × إشعاع برّه الصوبة بالساعة') : 'من اللوكس بشكل جيب الشمس')+'، × معامل المحصول Kc'+(e.leach ? ' ÷ (1 − الغسيل)' : '')+'. تقدير استرشادي من قراءات مسجّلة (مش قياس مباشر): كل ما القراءات أكتر وأدق (حساسات) كل ما اتحسّن، وراقب النبات والصرف وعدّل الكمية.</p>';
     }
     out += irrCalibHtml(sysId, gh, e, a, plants, fruit, plan, edit);
