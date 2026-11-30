@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WUf6tqw53zAMZm1wMxswmC9WSl7wpYCTHloAN/zQ2hI=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-N+NqUnuDamMr4VgjFDQfvAnu0x2k9jG8WbUTwSKnB4Y=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -1438,6 +1438,14 @@
         <div class="form-actions"><button class="btn btn-primary btn-sm" id="btn-save-daily">حفظ</button> <span class="save-msg hidden" id="msg-daily">تم الحفظ</span></div>
       </div>
 
+      <div class="settings-card" id="lux-card">
+        <h3>☀️ معايرة الإضاءة (لوكس)</h3>
+        <p class="hint help-note">حساس الإضاءة بيقيس لوكس، والتطبيق بيحوّله لـ PPFD وW/م² (وبعدها DLI). المعاملات الافتراضية للضوء النهاري. لو الحساس اتغيّر أو فيه إضاءة صناعية (LED) قيّس بجهاز PAR وظبط المعاملات، وإلا الـDLI هيطلع تقدير بس.</p>
+        <div class="form-grid"><div class="field-sm"><label>PPFD لكل 1 لوكس (µmol/م²/ث)</label><input type="number" step="any" min="0" class="ltr" id="lux-ppfd"></div>
+        <div class="field-sm"><label>لوكس لكل 1 W/م²</label><input type="number" step="any" min="0" class="ltr" id="lux-wm2"></div></div>
+        <div class="form-actions"><button class="btn btn-primary btn-sm" id="btn-save-lux">حفظ</button> <button class="btn btn-ghost btn-sm" id="btn-reset-lux">رجّع الافتراضي</button></div>
+      </div>
+
       <div class="settings-card" id="disease-card">
         <h3>🍄 عتبات مخاطر الأمراض</h3>
         <p class="hint help-note">التطبيق بيحسب عدد الساعات في آخر 24 ساعة اللي الحرارة والرطوبة كانوا فيها داخل النطاق ده، ولو وصل الحد المتوسط أو العالي بيتنبّه (في «نظرة عامة» وملخص الصبح). القيم الافتراضية عامة وتقدير استرشادي، فعدّلها حسب خبرتك مع محاصيلك. قفل المرض بيوقف تنبيهاته.</p>
@@ -1838,7 +1846,7 @@
 var HB_EL = [
   {k:'N_NO3', n:'N (NO3-)', mw:14.007, eq:1, zi:1, lmc:71.46, emp:0.403791},
   {k:'N_NH4', n:'N (NH4+)', mw:14.007, eq:1, zi:1, lmc:73.5, emp:-0.308967},
-  {k:'P',  n:'P',  mw:30.974, eq:3, zi:1, lmc:57, emp:0.142525},
+  {k:'P',  n:'P',  mw:30.974, eq:1, zi:1, lmc:57, emp:0.142525},
   {k:'K',  n:'K',  mw:39.098, eq:1, zi:1, lmc:73, emp:-0.110791},
   {k:'Mg', n:'Mg', mw:24.305, eq:2, zi:2, lmc:106, emp:-0.358782},
   {k:'Ca', n:'Ca', mw:40.078, eq:2, zi:2, lmc:119, emp:-0.283549},
@@ -2340,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
+var I18N_DICT = {}; var I18N_VER = "493571bdca2f";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -3087,6 +3095,10 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
           '<div class="field-sm"><label>امتى يُستخدم (اختياري)</label><input type="text" id="inv-timing" maxlength="150" placeholder="مثال: صباحًا بعيد عن الإزهار" value="'+(existing?(existing.timing||''):'')+'"></div>'+
           '<div class="field-sm"><label>الكمية المتاحة بالمخزن (اختياري)</label><input type="number" step="any" min="0" class="ltr" id="inv-qty" value="'+(existing&&existing.quantity!=null?existing.quantity:'')+'"></div>'+
           '<div class="field-sm"><label>الوحدة</label><select id="inv-unit"><option value="لتر"'+(existing&&existing.unit==='لتر'?' selected':'')+'>لتر</option><option value="مل"'+(existing&&existing.unit==='مل'?' selected':'')+'>مل</option><option value="كجم"'+(existing&&existing.unit==='كجم'?' selected':'')+'>كجم</option><option value="جم"'+(existing&&existing.unit==='جم'?' selected':'')+'>جم</option><option value="عبوة"'+(existing&&existing.unit==='عبوة'?' selected':'')+'>عبوة</option></select></div>'+
+          '<div class="field-sm inv-pest-only" style="'+(type==='pesticide'?'':'display:none;')+'"><label>مدة دخول العمال REI (ساعات)</label><input type="number" step="1" min="0" class="ltr" id="inv-rei" placeholder="من الملصق" value="'+(existing&&existing.reiHours!=null?existing.reiHours:'')+'"></div>'+
+          '<div class="field-sm inv-pest-only" style="'+(type==='pesticide'?'':'display:none;')+'"><label>أقصى عدد معاملات في الموسم (آخر 120 يوم)</label><input type="number" step="1" min="0" class="ltr" id="inv-maxapps" placeholder="من الملصق" value="'+(existing&&existing.maxApps!=null?existing.maxApps:'')+'"></div>'+
+          '<div class="field-sm inv-pest-only" style="'+(type==='pesticide'?'':'display:none;')+'"><label>الأثر على النحل الطنان والأعداء الحيوية</label><select id="inv-bee"><option value="">غير معروف</option><option value="safe"'+(existing&&existing.beeRisk==='safe'?' selected':'')+'>آمن</option><option value="toxic"'+(existing&&existing.beeRisk==='toxic'?' selected':'')+'>سام</option></select></div>'+
+          '<div class="field-sm inv-pest-only" style="'+(type==='pesticide'?'':'display:none;')+'"><label>مدة الانتظار قبل إطلاق أعداء حيوية (أيام)</label><input type="number" step="1" min="0" class="ltr" id="inv-beewait" placeholder="لو سام" value="'+(existing&&existing.beeWaitDays!=null?existing.beeWaitDays:'')+'"></div>'+
           '<div class="field-sm" id="inv-phi-wrap" style="'+(type==='pesticide'?'':'display:none;')+'"><label>مدة الأمان قبل الحصاد PHI (أيام)</label><input type="number" step="1" min="0" class="ltr" id="inv-phi" placeholder="لو كتبتها بيحذّرك عند الحصاد بعد الرش" value="'+(existing&&existing.phiDays!=null?existing.phiDays:'')+'"></div>'+
           '<div class="field-sm"><label>الحد الأدنى للتنبيه (اختياري)</label><input type="number" step="any" min="0" class="ltr" id="inv-min" placeholder="تنبيه لما الكمية توصل له" value="'+(existing&&existing.minQty!=null?existing.minQty:'')+'"></div>'+
           '<div class="field-sm"><label>سعر الوحدة (ج.م) (اختياري)</label><input type="number" step="any" min="0" class="ltr" id="inv-price" placeholder="لحساب تكلفة الكيلو" value="'+(existing&&existing.price!=null?existing.price:'')+'"></div>'+
@@ -3100,6 +3112,7 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
     $('#inv-type').addEventListener('change', function(){
       $('#inv-stages-wrap').style.display = this.value==='pesticide' ? '' : 'none';
       $('#inv-phi-wrap').style.display = this.value==='pesticide' ? '' : 'none';
+      $all('.inv-pest-only').forEach(function(el){ el.style.display = this.value==='pesticide' ? '' : 'none'; }, this);
     });
     $('#inv-cancel-btn').addEventListener('click', function(){ holder.innerHTML=''; });
     $('#inventory-form').addEventListener('submit', function(ev){
@@ -3113,7 +3126,9 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
         activeIngredient: $('#inv-active').value.trim(), targets: $('#inv-targets').value.trim(),
         dose: $('#inv-dose').value.trim(), timing: $('#inv-timing').value.trim(),
         stages: chkStages, quantity: $('#inv-qty').value===''?null:parseFloat($('#inv-qty').value),
-        unit: $('#inv-unit').value, minQty: $('#inv-min').value===''?null:parseFloat($('#inv-min').value), phiDays: (selType==='pesticide' && $('#inv-phi').value!=='') ? parseFloat($('#inv-phi').value) : null, price: $('#inv-price').value===''?null:parseFloat($('#inv-price').value), note: $('#inv-note').value.trim(),
+        unit: $('#inv-unit').value, minQty: $('#inv-min').value===''?null:parseFloat($('#inv-min').value), phiDays: (selType==='pesticide' && $('#inv-phi').value!=='') ? parseFloat($('#inv-phi').value) : null,
+        reiHours: (selType==='pesticide' && $('#inv-rei').value!=='') ? parseFloat($('#inv-rei').value) : null, maxApps: (selType==='pesticide' && $('#inv-maxapps').value!=='') ? parseFloat($('#inv-maxapps').value) : null,
+        beeRisk: selType==='pesticide' ? $('#inv-bee').value : '', beeWaitDays: (selType==='pesticide' && $('#inv-beewait').value!=='') ? parseFloat($('#inv-beewait').value) : null, price: $('#inv-price').value===''?null:parseFloat($('#inv-price').value), note: $('#inv-note').value.trim(),
         by: currentUser||'', createdAt: existing?existing.createdAt:Date.now()
       };
       saveInventoryItem(item, !existing).then(function(){
@@ -6610,8 +6625,11 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
   function climateVPD(T,RH){ return (climateSVP(T) - climateEA(T,RH)) / 10; } // kPa
   function climateAH(T,RH){ return 216.7 * climateEA(T,RH) / (273.15+T); } // g/m3
   function climateHD(T,RH){ return 216.7 * (climateSVP(T) - climateEA(T,RH)) / (273.15+T); } // g/m3
-  function climateRadiationWm2(lux){ return lux / 126.7; } // W/m2
-  function climatePPFD(lux){ return lux * 0.0185; } // µmol/m2/s
+  /* معاملات تحويل اللوكس (قابلة للمعايرة من الإعدادات ← معايرة الإضاءة): الافتراضي للضوء النهاري، وبيتغيّر مع الحساس أو مصدر الإضاءة (لمبات صناعية مثلًا) */
+  function luxPpfdK(){ var v = settings && parseFloat(settings.luxPpfd); return v > 0 ? v : 0.0185; }
+  function luxWm2Div(){ var v = settings && parseFloat(settings.luxWm2); return v > 0 ? v : 126.7; }
+  function climateRadiationWm2(lux){ return lux / luxWm2Div(); } // W/m2
+  function climatePPFD(lux){ return lux * luxPpfdK(); } // µmol/m2/s
 
   /* شروق وغروب الشمس (تقريب NOAA) لتاريخ معيّن 'YYYY-MM-DD' — بيرجّع وقت مطلق بالمللي ثانية، أو null لو مفيش إحداثيات */
   function solarTimesFor(dateStr){
@@ -11113,7 +11131,8 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
       groups: tpUniq(real.map(function(k){ return k.group; })), kinds:tpUniq(kinds), unknown:!!unknownKey, adjuvant:adjuvant,
       classes: tpUniq(real.reduce(function(a, k){ return a.concat(k.classes); }, []).concat(tpClassesOf(it.targets||''))),
       stages:stages, stagesFromUser:!!(it.stages && it.stages.length), clean: real.length>0 && real.every(function(k){ return k.clean; }), notes: tpUniq(real.map(function(k){ return k.note; })),
-      targetsText: tpNorm(it.targets||'')
+      targetsText: tpNorm(it.targets||''),
+      phi: parseFloat(it.phiDays), rei: parseFloat(it.reiHours), maxApps: parseFloat(it.maxApps), bee: it.beeRisk || '', beeWait: parseFloat(it.beeWaitDays)
     };
   }
   function tpRelevance(a, info){
@@ -11156,8 +11175,33 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
     return s;
   }
   /* علامات التحذير لكل رشة (بتتحسب من جديد بعد أي تغيير يدوي في المنتج) */
+  /* الحصاد المتوقع للصوبة (لمقارنته بمدة الأمان PHI): صوبة الثمريات = حصاد مستمر، والورقيات = أقرب قطفة من مخطط المواسير */
+  function tpExpectedHarvest(gh){
+    var sysList = systems.filter(function(sy){ return ghNameOf(sy) === gh; }), today = todayStr(), best = '';
+    if(sysList.some(function(sy){ return isFruitSys(sy.id); })) return {continuous:true, date:today};
+    sysList.forEach(function(sy){
+      (getPipeMap(sy.id).groups || []).forEach(function(g){
+        if(!g.plantDate) return;
+        var done = parseInt(g.cuts, 10) || 0, hd = parseFloat(g.harvestDays) || 0, rg = parseFloat(g.regrowDays) || hd, d = planAddDays(g.lastCutDate || g.plantDate, done > 0 ? rg : hd);
+        if(d < today) d = today;
+        if(!best || d < best) best = d;
+      });
+    });
+    return {continuous:false, date:best};
+  }
+  /* كام مرة اتعمل المنتج ده على الصوبة في آخر 120 يوم (من الرش والتسميد ومن معاملات المكافحة) */
+  function tpUsedCount(name, gh){
+    var n = 0, cut = tpAdd(todayStr(), -120), k = tpNorm(name);
+    sprayPlan.forEach(function(e){ if(e.done && e.date >= cut && tpNorm(e.product) === k && (!gh || (e.halls || []).indexOf(gh) >= 0)) n++; });
+    pestLog.forEach(function(p){
+      if(gh && (p.greenhouse || '') !== gh) return;
+      if(p.pesticideName && tpNorm(p.pesticideName) === k && String(p.ts || '').slice(0, 10) >= cut) n++;
+      (p.treatments || []).forEach(function(t){ if(tpNorm(t.pesticideName) === k && String(t.ts || '').slice(0, 10) >= cut) n++; });
+    });
+    return n;
+  }
   function tpFlags(plan, recent){
-    var usedA = {}, usedG = {}, prev = [];
+    var usedA = {}, usedG = {}, prev = [], stepCount = {}, ex = tpExpectedHarvest(plan.pest && plan.pest.greenhouse || '');
     plan.steps.concat(plan.clean ? [plan.clean] : []).forEach(function(s){
       s.flags = []; var a = s.item; if(!a) return;
       if(a.actives.some(function(x){ return usedA[x]; })) s.flags.push({k:'repActive', t:'مادة فعالة اتكررت في الكورس'});
@@ -11166,6 +11210,28 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
       a.groups.forEach(function(g){ if(recent[g]!==undefined && recent[g]<=14) s.flags.push({k:'recent', t:'مجموعة '+g+' اتستخدمت من '+recent[g]+' يوم على نفس الصوبة'}); });
       if(a.unknown) s.flags.push({k:'unknown', t:'مادة فعالة/مجموعة مش معروفة للمخطط — راجعها'});
       if(a.quantity!==null && a.quantity<=0) s.flags.push({k:'stock', t:'الكمية في المخزن صفر'});
+      // سلامة الملصق (من خانات المخزن اللي المهندس بيدخلها من الملصق): PHI مقابل الحصاد المتوقع، REI، أقصى عدد معاملات، والنحل والأعداء الحيوية
+      var gh = plan.pest && plan.pest.greenhouse || '';
+      if(a.phi > 0){
+        var safe = tpAdd(s.date, a.phi);
+        if(ex.continuous) s.flags.push({k:'phi', t:'PHI '+a.phi+' يوم: الحصاد مستمر في الصوبة دي، فمفيش قطف قبل '+tpFmtDate(safe)});
+        else if(ex.date && safe > ex.date) s.flags.push({k:'phi', t:'PHI '+a.phi+' يوم: أقرب حصاد متوقع '+tpFmtDate(ex.date)+' قبل ما المدة تخلص ('+tpFmtDate(safe)+')'});
+      } else if(a.phi !== 0) s.flags.push({k:'noPhi', t:'مدة الأمان PHI مش مكتوبة للمنتج ده في المخزن — راجع الملصق'});
+      if(a.rei > 0) s.flags.push({k:'rei', t:'ممنوع دخول العمال '+a.rei+' ساعة بعد الرش'});
+      if(a.maxApps > 0){
+        stepCount[a.id] = (stepCount[a.id] || 0) + 1;
+        var usedN = tpUsedCount(a.name, gh) + stepCount[a.id];
+        if(usedN > a.maxApps) s.flags.push({k:'maxApps', t:'عدد المعاملات ('+usedN+') أكتر من الحد في الملصق ('+a.maxApps+' في الموسم)'});
+      }
+      if(a.bee === 'toxic'){
+        s.flags.push({k:'bee', t:'سام على النحل الطنان والأعداء الحيوية'+(a.beeWait > 0 ? ' — استنى '+a.beeWait+' يوم قبل إطلاقها' : '')});
+        var win = a.beeWait > 0 ? a.beeWait : 14;
+        bioReleases.forEach(function(r){
+          if((r.greenhouse || '') !== gh || !r.releaseDate) return;
+          var gap = Math.round((grDay0(s.date) - grDay0(r.releaseDate)) / 86400000);
+          if(gap >= 0 && gap <= win && !s.flags.some(function(f){ return f.k === 'beeRel'; })) s.flags.push({k:'beeRel', t:'اتطلقت أعداء حيوية ('+(r.beneficialName || '')+') من '+gap+' يوم في الصوبة دي والمنتج سام عليها'});
+        });
+      }
       a.actives.forEach(function(x){ usedA[x] = 1; }); a.groups.forEach(function(g){ usedG[g] = 1; }); prev = a.groups;
     });
   }
@@ -11270,7 +11336,7 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
     var iv = parseInt(g('tp-iv'), 10), n = parseInt(g('tp-n'), 10);
     return {start:g('tp-start') || todayStr(), interval:(iv>=2 && iv<=30) ? iv : undefined, sprays:(n>=1 && n<=8) ? n : undefined, clean:g('tp-clean')!=='0'};
   }
-  function tpFlagHtml(f){ return '<span class="tp-flag tp-'+(f.k==='stock' || f.k==='repActive' || f.k==='sameGroup' ? 'bad' : 'warn')+'">'+escH(f.t)+'</span>'; }
+  function tpFlagHtml(f){ return '<span class="tp-flag tp-'+(f.k==='stock' || f.k==='repActive' || f.k==='sameGroup' || f.k==='phi' || f.k==='maxApps' || f.k==='beeRel' ? 'bad' : 'warn')+'">'+escH(f.t)+'</span>'; }
   function tpStepHtml(s, i, plan){
     var a = s.item, isClean = s.type==='clean';
     var list = isClean ? (plan.cleanPool || []).concat(plan.pool.filter(function(x){ return (plan.cleanPool || []).indexOf(x)<0; })) : plan.cands.concat(plan.pool.filter(function(x){ return plan.cands.indexOf(x)<0 && x.kinds.length; }));
@@ -18087,6 +18153,7 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
     $('#range-ec-min').value = settings.ec[0]; $('#range-ec-max').value = settings.ec[1];
     $('#range-temp-min').value = settings.temp[0]; $('#range-temp-max').value = settings.temp[1];
     fillRemindForm(); fillDailyForm();
+    var lp = $('#lux-ppfd'), lw = $('#lux-wm2'); if(lp && document.activeElement !== lp) lp.value = luxPpfdK(); if(lw && document.activeElement !== lw) lw.value = luxWm2Div();
     fillWxForm();
     wxMaybeRefetch();
   }
@@ -18168,6 +18235,14 @@ var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
     });
     $('#btn-clear-wx').addEventListener('click', function(){
       saveSettings({weatherName:'', weatherLat:'', weatherLon:''}).then(function(){ wxData = null; wxRender(); toast('اتخفى الطقس'); });
+    });
+    $('#btn-save-lux').addEventListener('click', function(){
+      var p = parseFloat($('#lux-ppfd').value), w = parseFloat($('#lux-wm2').value);
+      if(!(p > 0.001 && p < 0.1) || !(w > 20 && w < 400)){ toast('راجع القيم: PPFD بين 0.001 و0.1، واللوكس لكل W/م² بين 20 و400'); return; }
+      saveSettings({luxPpfd:p, luxWm2:w}).then(function(){ toast('اتحفظت معايرة الإضاءة'); logAudit('edit', 'admin', 'معايرة الإضاءة: '+p+' / '+w); renderAll(); });
+    });
+    $('#btn-reset-lux').addEventListener('click', function(){
+      saveSettings({luxPpfd:0.0185, luxWm2:126.7}).then(function(){ $('#lux-ppfd').value = 0.0185; $('#lux-wm2').value = 126.7; toast('رجعت الافتراضي'); renderAll(); });
     });
     $('#btn-save-dis').addEventListener('click', function(){
       var cfg = collectDiseaseCfg(), bad = '';

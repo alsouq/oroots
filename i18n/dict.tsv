@@ -5605,3 +5605,28 @@ EC محسوب بنموذج ({}). تقدير للتخطيط (بيحسب الكل�
 مفيش حركة لسه.	No movements yet.	No movements yet.
 خرجت {} — {}	Left {} — {}	Left {} — {}
 خروج صواني من المشتل	Trays leaving the nursery	Trays leaving the nursery
+معايرة الإضاءة (لوكس)	Light calibration (lux)	Light calibration (lux)
+حساس الإضاءة بيقيس لوكس، والتطبيق بيحوّله لـ PPFD وW/م² (وبعدها DLI). المعاملات الافتراضية للضوء النهاري. لو الحساس اتغيّر أو فيه إضاءة صناعية (LED) قيّس بجهاز PAR وظبط المعاملات، وإلا الـDLI هيطلع تقدير بس.	The light sensor measures lux, and the app converts it to PPFD and W/m² (and then DLI). The default factors are for daylight. If the sensor changes or there is artificial (LED) light, measure with a PAR meter and adjust the factors; otherwise DLI is only an estimate.	The light sensor measures lux, and the app converts it to PPFD and W/m² (and then DLI). The default factors are for daylight. If the sensor changes or there is artificial (LED) light, measure with a PAR meter and adjust the factors; otherwise DLI is only an estimate.
+PPFD لكل # لوكس (µmol/م²/ث)	PPFD per # lux (µmol/m²/s)	PPFD per # lux (µmol/m²/s)
+لوكس لكل # W/م²	Lux per # W/m²	Lux per # W/m²
+مدة دخول العمال REI (ساعات)	Re-entry interval REI (hours)	Re-entry interval REI (hours)
+من الملصق	From the label	From the label
+أقصى عدد معاملات في الموسم (آخر # يوم)	Maximum applications per season (last # days)	Maximum applications per season (last # days)
+الأثر على النحل الطنان والأعداء الحيوية	Effect on bumblebees and beneficial insects	Effect on bumblebees and beneficial insects
+غير معروف	Unknown	Unknown
+آمن	Safe	Safe
+سام	Toxic	Toxic
+مدة الانتظار قبل إطلاق أعداء حيوية (أيام)	Waiting period before releasing beneficials (days)	Waiting period before releasing beneficials (days)
+لو سام	If toxic	If toxic
+PHI {} يوم: الحصاد مستمر في الصوبة دي، فمفيش قطف قبل {}	PHI {0} days: harvest is continuous in this greenhouse, so no picking before {1}	PHI {0} days: harvest is continuous in this greenhouse, so no picking before {1}
+PHI {} يوم: أقرب حصاد متوقع {} قبل ما المدة تخلص ({})	PHI {0} days: the nearest expected harvest {1} is before the period ends ({2})	PHI {0} days: the nearest expected harvest {1} is before the period ends ({2})
+مدة الأمان PHI مش مكتوبة للمنتج ده في المخزن — راجع الملصق	The PHI is not entered for this product in the inventory — check the label	The PHI is not entered for this product in the inventory — check the label
+ممنوع دخول العمال {} ساعة بعد الرش	Workers must not enter for {} hours after spraying	Workers must not enter for {} hours after spraying
+عدد المعاملات ({}) أكتر من الحد في الملصق ({} في الموسم)	Number of applications ({0}) exceeds the label limit ({1} per season)	Number of applications ({0}) exceeds the label limit ({1} per season)
+سام على النحل الطنان والأعداء الحيوية{}	Toxic to bumblebees and beneficial insects{}	Toxic to bumblebees and beneficial insects{}
+— استنى {} يوم قبل إطلاقها	— wait {} days before releasing them	— wait {} days before releasing them
+اتطلقت أعداء حيوية ({}) من {} يوم في الصوبة دي والمنتج سام عليها	Beneficials ({0}) were released {1} days ago in this greenhouse and the product is toxic to them	Beneficials ({0}) were released {1} days ago in this greenhouse and the product is toxic to them
+راجع القيم: PPFD بين # و#، واللوكس لكل W/م² بين # و#	Check the values: PPFD between # and #, and lux per W/m² between # and #	Check the values: PPFD between # and #, and lux per W/m² between # and #
+اتحفظت معايرة الإضاءة	Light calibration saved	Light calibration saved
+معايرة الإضاءة: {} / {}	Light calibration: {0} / {1}	Light calibration: {0} / {1}
+رجعت الافتراضي	Reset to default	Reset to default
