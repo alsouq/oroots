@@ -8,10 +8,10 @@ async function generate(o){
   const models = String(o.model || '').split(',').map(x => x.trim()).filter(Boolean);
   let last = null;
   for(let i = 0; i < models.length; i++){
-    try{ return await generateOne(Object.assign({}, o, {model: models[i]})); }
+    try{ return await generateOne(Object.assign({}, o, {model: models[i], timeoutMs: o.timeoutMs || (models.length > 1 ? 75 * 1000 : 3 * 60 * 1000)})); }   // قايمة موديلات: مهلة أقصر لكل موديل عشان المعلّق ما يعطّلش اللي بعده
     catch(e){
       last = e;
-      if(!(e.code === 'overloaded' || e.code === 'model' || e.code === 'quota' || e.code === 'rate' || (o.search && e.code === 'bad-request')) || i === models.length - 1) throw e;
+      if(!(e.code === 'overloaded' || e.code === 'model' || e.code === 'quota' || e.code === 'rate' || e.code === 'timeout' || (o.search && e.code === 'bad-request')) || i === models.length - 1) throw e;
     }
   }
   throw last || Object.assign(new Error('model'), {code: 'model'});
