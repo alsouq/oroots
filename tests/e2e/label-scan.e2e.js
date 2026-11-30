@@ -29,6 +29,10 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     await a.evaluate((u) => firebase.__api('POST', '/ai/config', {default: 'custom', providers: {custom: {baseUrl: u, model: 'text-only', label: 'نصي'}}}), 'http://127.0.0.1:' + text.address().port + '/v1');
     const r1 = await a.evaluate((img) => firebase.__api('POST', '/ai/label', {images: [img]}), png);
     T.ok(r1.ok === false && r1.error === 'no-vision', 'نموذج نصّي: رسالة «مش بيقرا الصور»', r1);
+    const t1 = await a.evaluate(() => firebase.__api('POST', '/ai/test', {provider: 'custom'}));
+    T.ok(t1.ok === false && /multimodal/i.test(t1.detail || ''), 'زرار الاختبار بيرجّع رد المزوّد الأصلي (للتشخيص)', t1);
+    const kk = await a.evaluate((u) => firebase.__api('POST', '/ai/config', {providers: {custom: {baseUrl: u, model: 'm', apiKey: 'AQ.abcdefghijklmnop'}}}).then(() => firebase.__api('POST', '/ai/test', {provider: 'custom'})), 'http://127.0.0.1:1/v1');
+    T.ok(!/abcdefghijklmnop/.test(JSON.stringify(kk)), 'المفتاح مش بيتسرّب في رسالة الخطأ');
     await a.evaluate(() => firebase.__api('POST', '/ai/config', {labelProvider: 'local'}));
     text.close();
     // Gemini بالواجهة الأصلية (عنوان ينتهي بـ /v1beta/openai): مفتاح AQ. بيتبعت في x-goog-api-key والصورة inline_data

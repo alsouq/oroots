@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AGGOHpM9sen3sNjxf5ShmDkuHFTokF76c62dOEXrWJ4=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gGrzmBX+jrRed21G3kp/HQV/xDbxL+CgLXaK1Atu/8A=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -17640,7 +17640,7 @@ var I18N_DICT = {}; var I18N_VER = "c290164f4824";
     $all('.ai-test', box).forEach(function(b){ b.addEventListener('click', function(){
       var id = b.getAttribute('data-p'); aiSetMsg[id] = '⏳ بيختبر…'; var out = box.querySelector('.ai-test-out[data-p="'+id+'"]'); if(out) out.textContent = aiSetMsg[id];
       firebase.__api('POST', '/ai/test', {provider:id}).then(function(r){
-        aiSetMsg[id] = r.ok ? '✅ شغّال ('+(r.model || '')+' — '+aiDur(r.ms)+')' : '⛔ '+aiErrText(r.error, r.detail);
+        aiSetMsg[id] = r.ok ? '✅ شغّال ('+(r.model || '')+' — '+aiDur(r.ms)+')' : '⛔ '+aiErrText(r.error, r.detail)+(r.detail && AI_ERR[r.error] ? ' ['+String(r.detail).slice(0, 220)+']' : '');   /* رد المزوّد الأصلي بيظهر بين قوسين عشان نعرف السبب الحقيقي */
       }, function(e){ aiSetMsg[id] = '⛔ '+aiErrText(e && e.code, e && e.message); }).then(function(){ var o2 = box.querySelector('.ai-test-out[data-p="'+id+'"]'); if(o2) o2.textContent = aiSetMsg[id]; });
     }); });
   }
