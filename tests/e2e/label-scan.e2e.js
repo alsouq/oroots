@@ -31,6 +31,19 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     T.ok(r1.ok === false && r1.error === 'no-vision', 'نموذج نصّي: رسالة «مش بيقرا الصور»', r1);
     await a.evaluate(() => firebase.__api('POST', '/ai/config', {labelProvider: 'local'}));
     text.close();
+    // Gemini بالواجهة الأصلية (عنوان ينتهي بـ /v1beta/openai): مفتاح AQ. بيتبعت في x-goog-api-key والصورة inline_data
+    const gem = []; const gsrv = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => { gem.push({url: q.url, key: q.headers['x-goog-api-key'], auth: q.headers.authorization || '', body: JSON.parse(b || '{}')});
+      r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: JSON.stringify(LABEL)}]}, finishReason: 'STOP'}], modelVersion: 'gemini-2.5-flash', usageMetadata: {promptTokenCount: 10, candidatesTokenCount: 5}})); }); });
+    await new Promise(r => gsrv.listen(0, '127.0.0.1', r));
+    await a.evaluate((u) => firebase.__api('POST', '/ai/config', {labelProvider: 'custom', providers: {custom: {baseUrl: u, model: 'gemini-2.5-flash', label: 'Gemini', apiKey: 'AQ.fake-key'}}}), 'http://127.0.0.1:' + gsrv.address().port + '/v1beta/openai');
+    const r2 = await a.evaluate((img) => firebase.__api('POST', '/ai/label', {images: [img]}), png);
+    T.ok(r2.ok && r2.data && r2.data.racGroup === '4A + 7C', 'Gemini الأصلي: القراءة نجحت', r2);
+    T.ok(gem.length === 1 && /\/v1beta\/models\/gemini-2\.5-flash:generateContent$/.test(gem[0].url), 'عنوان generateContent الصح', gem[0] && gem[0].url);
+    T.ok(gem[0].key === 'AQ.fake-key' && gem[0].auth === '', 'المفتاح في x-goog-api-key (مش Bearer)');
+    T.ok(gem[0].body.contents[0].parts.some(p => p.inline_data && p.inline_data.mime_type === 'image/png') && gem[0].body.generationConfig.responseMimeType === 'application/json', 'الصورة inline_data + JSON');
+    const t2 = await a.evaluate(() => firebase.__api('POST', '/ai/test', {provider: 'custom'}));
+    T.ok(t2.ok, 'زرار «اختبار» شغّال على Gemini', t2); gsrv.close();
+    await a.evaluate(() => firebase.__api('POST', '/ai/config', {labelProvider: 'local'}));
     await tab(a, 'inventory'); await sleep(800);
     await a.evaluate(() => document.getElementById('btn-new-inventory').click()); await sleep(500);
     await a.setInputFiles('#inv-label-file', [f]); await sleep(2500);

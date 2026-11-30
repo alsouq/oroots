@@ -1,0 +1,39 @@
+/* O'Roots — المحلّل الذكي: Gemini بواجهة Google الأصلية (generateContent) — بتقبل المفاتيح الجديدة (AQ.…) والقديمة (AIza…)
+   بالهيدر x-goog-api-key. بيتفعّل لوحده لما عنوان المزوّد ينتهي بـ /v1beta/openai (يعني حد حاط عنوان Gemini المتوافق مع OpenAI). */
+'use strict';
+
+/* o: {baseUrl, apiKey, model, system, user, images, json, maxTokens, timeoutMs} → {text, model, usage, stop} */
+async function generate(o){
+  const root = String(o.baseUrl || '').replace(/\/+$/, '').replace(/\/openai$/, '');
+  const model = String(o.model || '').replace(/^models\//, '');
+  const url = root + '/models/' + encodeURIComponent(model) + ':generateContent';
+  const parts = [{text: o.user}].concat((o.images || []).map(im => ({inline_data: {mime_type: im.mime, data: im.b64}})));
+  const gen = {maxOutputTokens: o.maxTokens || 8192};
+  if(o.json) gen.responseMimeType = 'application/json';
+  if(/flash/i.test(model) && !/-lite/i.test(model) && /2\.5/.test(model)) gen.thinkingConfig = {thinkingBudget: 0};   // قراءة نصوص مش محتاجة تفكير طويل
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), o.timeoutMs || 30 * 60 * 1000);
+  let r, raw = '', j = null;
+  try{
+    r = await fetch(url, {method: 'POST', signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': o.apiKey || ''},
+      body: JSON.stringify({systemInstruction: {parts: [{text: o.system}]}, contents: [{role: 'user', parts}], generationConfig: gen})});
+    raw = await r.text();
+  }catch(e){
+    if(e.name === 'AbortError') throw Object.assign(new Error('timeout'), {code: 'timeout'});
+    throw Object.assign(new Error(e.message || 'network'), {code: 'network'});
+  }finally{ clearTimeout(timer); }
+  try{ j = JSON.parse(raw); }catch(e){}
+  if(!r.ok){
+    const m = (j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status);
+    const code = (r.status === 401 || r.status === 403) ? 'auth' : r.status === 429 ? 'rate' : r.status === 404 ? 'model' : r.status === 400 ? ('API_KEY_INVALID' === (j && j.error && j.error.details && j.error.details[0] && j.error.details[0].reason) ? 'auth' : 'bad-request') : 'http';
+    throw Object.assign(new Error(String(m).slice(0, 300)), {code, status: r.status});
+  }
+  const c = j && j.candidates && j.candidates[0];
+  const text = String(((c && c.content && c.content.parts) || []).map(p => p.text || '').join('')).trim();
+  if(!text){
+    const why = (j && j.promptFeedback && j.promptFeedback.blockReason) || (c && c.finishReason) || '';
+    throw Object.assign(new Error('رد فاضي من Gemini' + (why ? ' (' + why + ')' : '')), {code: why ? 'refusal' : 'empty'});
+  }
+  const u = j.usageMetadata;
+  return {text, model: j.modelVersion || model, stop: c && c.finishReason, usage: u ? {input: u.promptTokenCount, output: u.candidatesTokenCount} : null};
+}
+module.exports = {generate};

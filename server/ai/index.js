@@ -61,7 +61,10 @@ function routes(ctx){
   }
   async function generate(p, prompt, extra){
     const o = Object.assign({system: prompt.system, user: prompt.user, model: p.model, apiKey: p.apiKey, baseUrl: p.baseUrl, effort: p.effort}, extra || {});
-    return p.kind === 'anthropic' ? require('./claude').generate(o) : require('./openai').generate(o);
+    if(p.kind === 'anthropic') return require('./claude').generate(o);
+    /* Gemini: لو العنوان /v1beta/openai نستخدم الواجهة الأصلية (بتقبل المفاتيح الجديدة AQ.) بدل واجهة OpenAI المتوافقة */
+    if(/\/v1beta\/openai\/?$/.test(String(p.baseUrl || ''))) return require('./gemini').generate(o);
+    return require('./openai').generate(o);
   }
 
   return {
@@ -120,7 +123,7 @@ function routes(ctx){
       if(st.n >= 40) return send(res, 429, {error: 'daily-limit', message: '40'});
       st.n++; store.kvSet('ai:labelcount', st);
       let r;
-      try{ r = await generate(p, prompts.LABEL, {images, maxTokens: 6000, effort: 'low', timeoutMs: 5 * 60 * 1000}); }
+      try{ r = await generate(p, prompts.LABEL, {images, json: true, maxTokens: 6000, effort: 'low', timeoutMs: 5 * 60 * 1000}); }
       catch(e){ const vis = /multimodal|vision|image/i.test(String(e.message || '')); return send(res, 200, {ok: false, error: vis ? 'no-vision' : (e.code || 'error'), detail: String(e.message || '').slice(0, 300)}); }
       const txt = String(r.text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
       let data = null;
