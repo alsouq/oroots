@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-alKr6V7gvS6foPlh3jfrFuagbPQcqai9dPZY46twqfU=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R3qI0O9ynW+MqqPY9kkC+va4X9l4Y7I2+oVQzFkaI9s=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "8d1ec22a5d8d";
+var I18N_DICT = {}; var I18N_VER = "033cdb061568";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -14551,8 +14551,8 @@ var I18N_DICT = {}; var I18N_VER = "8d1ec22a5d8d";
     var note = impState.info ? '<div class="hint" style="margin:8px 0;color:var(--alert);">'+escH(impState.info)+'</div>' : '';
     var diag = impState.diag ? '<pre class="hint" dir="ltr" style="white-space:pre-wrap;max-height:160px;overflow:auto;">'+escH(impState.diag)+'</pre>' : '';
     return '<details class="chart-card" id="q-imp-det"'+(impState.open||os.length?' open':'')+' style="margin:0 0 14px;"><summary style="cursor:pointer;font-weight:700;">📥 استيراد طلبات من ملف</summary>'+
-      '<p class="hint help-note" style="margin-top:8px;">اختار ملف Word (.docx) أو ملف نصي، أو الصق النص تحت. بيقرا شكلين: فاتورة المبيعات (طلبية عميل)، أو رسايل بسيطة زي: اسم العميل في سطر، وتحته الفرع أو الشخص (اختياري)، وبعدها الأصناف كل صنف في سطر (الكمية الأول ثم الصنف، مثلاً "10 italian basil 100g" أو "5 kg cherry mix"). بيطابق العملاء والأصناف مع القوايم وانت بتراجع قبل الحفظ. لو مفيش تاريخ في النص بيتحط تاريخ النهارده وتقدر تغيّره.</p>'+
-      '<input type="file" id="q-imp-file" accept=".docx,.txt,.csv,.text" style="margin:6px 0;">'+
+      '<p class="hint help-note" style="margin-top:8px;">اختار ملف Word (.docx) أو PDF أو ملف نصي، أو الصق النص تحت. بيقرا شكلين: فاتورة المبيعات (طلبية عميل)، أو رسايل بسيطة زي: اسم العميل في سطر، وتحته الفرع أو الشخص (اختياري)، وبعدها الأصناف كل صنف في سطر (الكمية الأول ثم الصنف، مثلاً "10 italian basil 100g" أو "5 kg cherry mix"). بيطابق العملاء والأصناف مع القوايم وانت بتراجع قبل الحفظ. لو مفيش تاريخ في النص بيتحط تاريخ النهارده وتقدر تغيّره.</p>'+
+      '<input type="file" id="q-imp-file" accept=".docx,.pdf,.txt,.csv,.text" style="margin:6px 0;">'+
       '<textarea id="q-imp-text" rows="3" placeholder="أو الصق نص الطلبات هنا" style="width:100%;margin:6px 0;">'+escH(impState.text)+'</textarea>'+
       '<div class="form-actions"><button type="button" class="btn btn-ghost btn-sm" id="q-imp-read">قراءة النص</button></div>'+note+diag+preview+'</details>';
   }
@@ -14567,9 +14567,58 @@ var I18N_DICT = {}; var I18N_VER = "8d1ec22a5d8d";
     }
     renderQualityPanel();
   }
+  /* قراءة PDF: مكتبة pdf.js بتتحمّل من vendor/ أول مرة بس. بنرجّع نصّين: rows (كل صف بصري في سطر) و cells (كل عنصر في سطر) */
+  var pdfLibP = null;
+  function impLoadPdfLib(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if(pdfLibP) return pdfLibP;
+    pdfLibP = new Promise(function(res, rej){
+      var sc = document.createElement('script'); sc.src = 'vendor/pdf.min.js';
+      sc.onload = function(){ if(window.pdfjsLib){ window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; res(window.pdfjsLib); } else { pdfLibP = null; rej(new Error('مكتبة PDF ما اشتغلتش')); } };
+      sc.onerror = function(){ pdfLibP = null; rej(new Error('مكتبة قراءة PDF مش متاحة (محتاجة نسخة السيرفر المحلي)')); };
+      document.head.appendChild(sc);
+    });
+    return pdfLibP;
+  }
+  function impReadPdf(buf){
+    return impLoadPdfLib().then(function(lib){ return lib.getDocument({data:new Uint8Array(buf)}).promise; }).then(function(doc){
+      var jobs = []; for(var p = 1; p <= doc.numPages; p++) jobs.push(doc.getPage(p).then(function(pg){ return pg.getTextContent(); }));
+      return Promise.all(jobs);
+    }).then(function(pages){
+      var rows = [], cells = [], AR = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+      pages.forEach(function(tc){
+        var its = tc.items.filter(function(i){ return String(i.str||'').trim(); }).map(function(i){ return {s:String(i.str).trim(), x:i.transform[4], y:i.transform[5], w:i.width||0, h:Math.abs(i.height||i.transform[3]||10)}; });
+        its.sort(function(a, b){ return (b.y - a.y) || (a.x - b.x); });
+        var groups = [];
+        its.forEach(function(i){ var g = groups[groups.length-1]; if(g && Math.abs(g.y - i.y) < 3) g.items.push(i); else groups.push({y:i.y, items:[i]}); });
+        groups.forEach(function(g){
+          var rtl = g.items.some(function(i){ return AR.test(i.s); });
+          g.items.sort(function(a, b){ return rtl ? (b.x - a.x) : (a.x - b.x); });
+          /* حروف PDF العربي بتيجي حرف حرف: بندمج اللي ملزوقين (الفجوة صغيرة) ونسيب مسافة بين الكلمات/الأعمدة */
+          var cur = null, parts = [];
+          g.items.forEach(function(i){
+            var gap = cur ? (rtl ? (cur.x - (i.x + i.w)) : (i.x - (cur.x + cur.w))) : 0;
+            if(cur && gap < Math.max(1.5, i.h*0.18)) cur.s += i.s; else { cur = {s:i.s, x:i.x, w:i.w}; parts.push(cur); }
+            if(cur) { cur.x = rtl ? i.x : cur.x; cur.w = rtl ? (cur.w) : (i.x + i.w - cur.x); }
+          });
+          var fix = function(t){ return t.normalize('NFKC'); };
+          rows.push(fix(parts.map(function(c){ return c.s; }).join(' ')));
+          parts.forEach(function(c){ cells.push(fix(c.s)); });
+        });
+      });
+      return {rows:rows.join('\n'), cells:cells.join('\n')};
+    });
+  }
   function impReadFile(f){
     var n = String(f.name||'').toLowerCase();
-    if(/\.pdf$/.test(n)){ impState.open = true; impState.info = 'ملف PDF مش مدعوم مباشرة. افتحه في Word واحفظه .docx، أو انسخ النص والصقه في الخانة.'; renderQualityPanel(); return; }
+    if(/\.pdf$/.test(n)){ impState.open = true; impState.info = 'بقرا ملف الـ PDF…'; renderQualityPanel();
+      f.arrayBuffer().then(impReadPdf).then(function(v){
+        /* الطريقتين: صف بصري واحد في السطر، أو كل خلية في سطر (زي Word) — بناخد اللي طلّع طلبات أكتر */
+        var score = function(o){ return o.reduce(function(n, x){ return n + x.items.reduce(function(m, it){ return m + (it.calcOk ? 1000 : 1) + (it.barcode ? 10 : 0); }, 0); }, 0); }, a = impParse(v.rows), b = impParse(v.cells), t = (score(b) > score(a)) ? v.cells : v.rows;   /* بنختار الشكل اللي الحسابات فيه (كمية × سعر = إجمالي) بتطلع صح */
+        impLoadText(t, f.name);
+        if(!a.length && !b.length){ impState.diag = v.cells.split(/\r?\n/).slice(0,12).join('\n'); impState.info += ' (PDF اتقرا بس شكل الجدول مش متعرّف عليه — لو الملف مصوّر/ممسوح مش هيشتغل، جرّب تلصق النص)'; renderQualityPanel(); }
+      }).catch(function(e){ impState.open = true; impState.info = 'تعذّر قراءة الـ PDF: '+(e && e.message ? e.message : ''); renderQualityPanel(); });
+      return; }
     if(/\.doc$/.test(n)){ impState.open = true; impState.info = 'ده Word قديم (.doc). افتحه واحفظه بصيغة .docx وارفعه تاني.'; renderQualityPanel(); return; }
     var go = /\.docx$/.test(n) ? f.arrayBuffer().then(impReadDocx) : f.text();
     go.then(function(t){ impLoadText(t, f.name); }).catch(function(e){ impState.open = true; impState.info = 'تعذّر قراءة الملف: '+(e && e.message ? e.message : ''); renderQualityPanel(); });

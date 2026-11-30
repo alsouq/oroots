@@ -36,7 +36,7 @@ function build(out){
   // محاكي التبريد (بيتحمّل لما حد يفتح التاب): الكود + مكتبة three.js
   fs.copyFileSync(path.join(ROOT, 'cooling-sim.js'), path.join(OUT, 'cooling-sim.js'));
   fs.mkdirSync(path.join(OUT, 'vendor'), {recursive: true});
-  fs.copyFileSync(path.join(ROOT, 'vendor', 'three.min.js'), path.join(OUT, 'vendor', 'three.min.js'));
+  ['three.min.js', 'pdf.min.js', 'pdf.worker.min.js'].forEach(f => fs.copyFileSync(path.join(ROOT, 'vendor', f), path.join(OUT, 'vendor', f)));   // PDF بيتحمّل لما حد يرفع ملف PDF بس
   fs.mkdirSync(path.join(OUT, 'i18n'), {recursive: true});
   fs.readdirSync(path.join(ROOT, 'i18n')).filter(f => /\.json$/.test(f)).forEach(f => fs.copyFileSync(path.join(ROOT, 'i18n', f), path.join(OUT, 'i18n', f)));
   return OUT;
