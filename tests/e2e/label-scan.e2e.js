@@ -46,6 +46,14 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     T.ok(gem[0].key === 'AQ.fake-key' && gem[0].auth === '', 'المفتاح في x-goog-api-key (مش Bearer)');
     T.ok(gem[0].body.contents[0].parts.some(p => p.inline_data && p.inline_data.mime_type === 'image/png') && gem[0].body.generationConfig.responseMimeType === 'application/json', 'الصورة inline_data + JSON');
     const t2 = await a.evaluate(() => firebase.__api('POST', '/ai/test', {provider: 'custom'}));
+    // ضغط مؤقت (503): نفس الطلب بيتعاد لوحده ويعدّي
+    let n503 = 0; const busy = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => { n503++;
+      if(n503 < 3){ r.writeHead(503, {'Content-Type': 'application/json'}); return r.end(JSON.stringify({error: {message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE'}})); }
+      r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: 'OK'}]}, finishReason: 'STOP'}]})); }); });
+    await new Promise(r => busy.listen(0, '127.0.0.1', r));
+    await a.evaluate((u) => firebase.__api('POST', '/ai/config', {providers: {custom: {baseUrl: u}}}), 'http://127.0.0.1:' + busy.address().port + '/v1beta/openai');
+    const t3 = await a.evaluate(() => firebase.__api('POST', '/ai/test', {provider: 'custom'}));
+    T.ok(t3.ok && n503 === 3, '503 مرتين ثم نجاح: إعادة المحاولة التلقائية', {t3, n503}); busy.close();
     T.ok(t2.ok, 'زرار «اختبار» شغّال على Gemini', t2); gsrv.close();
     await a.evaluate(() => firebase.__api('POST', '/ai/config', {labelProvider: 'local'}));
     await tab(a, 'inventory'); await sleep(800);

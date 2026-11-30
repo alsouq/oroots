@@ -13,10 +13,15 @@ async function generate(o){
   if(/flash/i.test(model) && !/-lite/i.test(model) && /2\.5/.test(model)) gen.thinkingConfig = {thinkingBudget: 0};   // قراءة نصوص مش محتاجة تفكير طويل
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), o.timeoutMs || 30 * 60 * 1000);
   let r, raw = '', j = null;
+  const body = JSON.stringify({systemInstruction: {parts: [{text: o.system}]}, contents: [{role: 'user', parts}], generationConfig: gen});
   try{
-    r = await fetch(url, {method: 'POST', signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': o.apiKey || ''},
-      body: JSON.stringify({systemInstruction: {parts: [{text: o.system}]}, contents: [{role: 'user', parts}], generationConfig: gen})});
-    raw = await r.text();
+    /* ضغط مؤقت عند Google (503/500): نعيد المحاولة لحد 3 مرات بمهلة تزيد */
+    for(let attempt = 0; attempt < 3; attempt++){
+      r = await fetch(url, {method: 'POST', signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': o.apiKey || ''}, body});
+      raw = await r.text();
+      if(r.status !== 503 && r.status !== 500) break;
+      if(attempt < 2) await new Promise(res => setTimeout(res, (o.retryMs || 4000) * (attempt + 1)));
+    }
   }catch(e){
     if(e.name === 'AbortError') throw Object.assign(new Error('timeout'), {code: 'timeout'});
     throw Object.assign(new Error(e.message || 'network'), {code: 'network'});
@@ -24,7 +29,7 @@ async function generate(o){
   try{ j = JSON.parse(raw); }catch(e){}
   if(!r.ok){
     const m = (j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status);
-    const code = (r.status === 401 || r.status === 403) ? 'auth' : r.status === 429 ? 'rate' : r.status === 404 ? 'model' : r.status === 400 ? ('API_KEY_INVALID' === (j && j.error && j.error.details && j.error.details[0] && j.error.details[0].reason) ? 'auth' : 'bad-request') : 'http';
+    const code = (r.status === 401 || r.status === 403) ? 'auth' : r.status === 429 ? 'rate' : (r.status === 503 || r.status === 500) ? 'overloaded' : r.status === 404 ? 'model' : r.status === 400 ? ('API_KEY_INVALID' === (j && j.error && j.error.details && j.error.details[0] && j.error.details[0].reason) ? 'auth' : 'bad-request') : 'http';
     throw Object.assign(new Error(String(m).slice(0, 300)), {code, status: r.status});
   }
   const c = j && j.candidates && j.candidates[0];
