@@ -102,7 +102,7 @@ function routes(ctx){
       if(!ready(id, p)) return send(res, 200, {ok: false, error: 'not-ready'});
       const t0 = Date.now();
       try{
-        const r = await generate(p, {system: 'Reply with exactly one word: OK', user: 'Test'}, {maxTokens: 2000, effort: 'low', timeoutMs: 5 * 60 * 1000});
+        const r = await generate(p, {system: 'Reply with exactly one word: OK', user: 'Test'}, {maxTokens: 2000, effort: 'low', timeoutMs: /\/v1beta\/openai\/?$/.test(String(p.baseUrl || '')) ? 40 * 1000 : 5 * 60 * 1000, fast: true});
         send(res, 200, {ok: true, ms: Date.now() - t0, model: r.model, text: String(r.text).slice(0, 60)});
       }catch(e){ send(res, 200, {ok: false, error: e.code || 'error', detail: String(e.message || '').replace(/(AIza|AQ\.|sk-)[\w.\-]{8,}/g, '***').slice(0, 300)}); }
     },

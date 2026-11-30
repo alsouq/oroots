@@ -24,21 +24,24 @@ async function generateOne(o){
   const gen = {maxOutputTokens: o.maxTokens || 8192};
   if(o.json) gen.responseMimeType = 'application/json';
   if(/flash/i.test(model) && !/-lite/i.test(model) && /2\.5/.test(model)) gen.thinkingConfig = {thinkingBudget: 0};   // قراءة نصوص مش محتاجة تفكير طويل
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), o.timeoutMs || 30 * 60 * 1000);
   let r, raw = '', j = null;
   const body = JSON.stringify({systemInstruction: {parts: [{text: o.system}]}, contents: [{role: 'user', parts}], generationConfig: gen});
-  try{
-    /* ضغط مؤقت عند Google (503/500): نعيد المحاولة لحد 3 مرات بمهلة تزيد */
-    for(let attempt = 0; attempt < 3; attempt++){
+  /* ضغط مؤقت عند Google (503/500): نعيد المحاولة لحد 3 مرات (مرة واحدة في وضع الاختبار السريع).
+     المهلة لكل محاولة لوحدها، فاتصال معلّق ما يوقّفش كل حاجة */
+  const attempts = o.fast ? 1 : 3;
+  for(let attempt = 0; attempt < attempts; attempt++){
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), o.timeoutMs || 3 * 60 * 1000);
+    try{
       r = await fetch(url, {method: 'POST', signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': o.apiKey || ''}, body});
       raw = await r.text();
-      if(r.status !== 503 && r.status !== 500) break;
-      if(attempt < 2) await new Promise(res => setTimeout(res, (o.retryMs || 4000) * (attempt + 1)));
-    }
-  }catch(e){
-    if(e.name === 'AbortError') throw Object.assign(new Error('timeout'), {code: 'timeout'});
-    throw Object.assign(new Error(e.message || 'network'), {code: 'network'});
-  }finally{ clearTimeout(timer); }
+    }catch(e){
+      if(e.name === 'AbortError') throw Object.assign(new Error('Google ما ردّتش في ' + Math.round((o.timeoutMs || 180000) / 1000) + ' ثانية (اتصال السيرفر بالنت؟)'), {code: 'timeout'});
+      const c = e.cause && (e.cause.code || e.cause.message) ? ' [' + (e.cause.code || e.cause.message) + ']' : '';
+      throw Object.assign(new Error((e.message || 'network') + c), {code: 'network'});
+    }finally{ clearTimeout(timer); }
+    if(r.status !== 503 && r.status !== 500) break;
+    if(attempt < attempts - 1) await new Promise(res => setTimeout(res, (o.retryMs || 4000) * (attempt + 1)));
+  }
   try{ j = JSON.parse(raw); }catch(e){}
   if(!r.ok){
     const m = (j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status);

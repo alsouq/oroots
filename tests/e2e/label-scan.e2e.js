@@ -49,11 +49,13 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     // ضغط مؤقت (503): نفس الطلب بيتعاد لوحده ويعدّي
     let n503 = 0; const busy = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => { n503++;
       if(n503 < 3){ r.writeHead(503, {'Content-Type': 'application/json'}); return r.end(JSON.stringify({error: {message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE'}})); }
-      r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: 'OK'}]}, finishReason: 'STOP'}]})); }); });
+      r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: JSON.stringify(LABEL)}]}, finishReason: 'STOP'}]})); }); });
     await new Promise(r => busy.listen(0, '127.0.0.1', r));
     await a.evaluate((u) => firebase.__api('POST', '/ai/config', {providers: {custom: {baseUrl: u}}}), 'http://127.0.0.1:' + busy.address().port + '/v1beta/openai');
-    const t3 = await a.evaluate(() => firebase.__api('POST', '/ai/test', {provider: 'custom'}));
-    T.ok(t3.ok && n503 === 3, '503 مرتين ثم نجاح: إعادة المحاولة التلقائية', {t3, n503}); busy.close();
+    const t3 = await a.evaluate((img) => firebase.__api('POST', '/ai/label', {images: [img]}, {timeoutMs: 6 * 60 * 1000}), png);
+    T.ok(t3.ok && n503 === 3, '503 مرتين ثم نجاح: إعادة المحاولة التلقائية في قراءة الملصق', {ok: t3.ok, n503});
+    n503 = 0; const t3b = await a.evaluate(() => firebase.__api('POST', '/ai/test', {provider: 'custom'}));
+    T.ok(t3b.ok === false && t3b.error === 'overloaded' && n503 === 1, 'زرار «اختبار»: محاولة واحدة وفشل سريع بدل ما يعلّق', {t3b, n503}); busy.close();
     // قايمة موديلات: الأول عليه ضغط دايم (503) والتاني متاح ← بيكمّل على التاني
     const seen = []; const fb = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => { seen.push(q.url);
       if(/gemini-busy/.test(q.url)){ r.writeHead(503, {'Content-Type': 'application/json'}); return r.end(JSON.stringify({error: {message: 'high demand'}})); }
