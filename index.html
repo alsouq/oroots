@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TI1p7oRzl47y6FLVxIeKmIiwQCiSBfJRol/7ov1cKG8=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WUf6tqw53zAMZm1wMxswmC9WSl7wpYCTHloAN/zQ2hI=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -1804,10 +1804,10 @@
   /* Elements that carry meaningful charge at macro (meq/L-significant) concentrations,
      used for the cation/anion balance and EC estimate. Micronutrients are excluded —
      at their ppm-trace levels their charge contribution is negligible (<1% of the total). */
-  var CATION_KEYS = ['N_NH4','K','Ca','Mg'];
+  var CATION_KEYS = ['N_NH4','K','Ca','Mg','Na'];
   var ANION_KEYS = ['N_NO3','P','S','Cl'];
-  var ION_VALENCE = {N_NH4:1, K:1, Ca:2, Mg:2, N_NO3:1, P:1, S:2, Cl:1};
-  var ION_ATOMIC_WEIGHT = {N_NH4:14.007, K:39.098, Ca:40.078, Mg:24.305, N_NO3:14.007, P:30.974, S:32.06, Cl:35.45};
+  var ION_VALENCE = {N_NH4:1, K:1, Ca:2, Mg:2, Na:1, N_NO3:1, P:1, S:2, Cl:1};
+  var ION_ATOMIC_WEIGHT = {N_NH4:14.007, K:39.098, Ca:40.078, Mg:24.305, Na:22.990, N_NO3:14.007, P:30.974, S:32.06, Cl:35.45};
   /* Guaranteed-analysis % by weight. Macros use standard commercial label values;
      simple-hydrate micros (sulfates, boric acid, sodium molybdate) computed from
      molecular weights; chelates use standard industry Fe% (DTPA 11%, EDTA 13%).
@@ -2032,8 +2032,16 @@ function hbCompute(inp){
     for(j=0;j<16;j++) ec += R[j] * HB_EL[j].emp;
     ec = hbRound(ec + 0.39661671, 3);
   } else {
+    /* inp.extraIons: مرجع HydroBuddy بيسيب الكلوريد من غير موصّلية (0) ومبيعرفش البيكربونات، فالـEC بيطلع أقل من الحقيقي في المياه اللي فيها كلوريد أو بيكربونات.
+       لو اتفعّلت: الكلوريد بيتحسب بموصّليته الحدّية (76.31) والبيكربونات (inp.hco3 ppm) بـ 44.5 S·cm²/mol. من غير الخيار ده الحساب مطابق لـ HydroBuddy بالظبط. */
+    var extra = !!inp.extraIons, hco3 = extra ? Math.max(0, +inp.hco3 || 0) : 0, hMol = hco3 / (1000 * 61.017);
     for(j=0;j<16;j++) I += HB_EL[j].zi * HB_EL[j].zi * (R[j] / (1000 * HB_EL[j].mw));
-    for(j=0;j<16;j++) ec += (R[j] / (1000 * HB_EL[j].mw)) * HB_EL[j].lmc * Math.exp(-0.7025187 * Math.sqrt(I) * Math.pow(HB_EL[j].zi, 1.5));
+    I += hMol;
+    for(j=0;j<16;j++){
+      var lm = (extra && HB_EL[j].k === 'Cl') ? 76.31 : HB_EL[j].lmc;
+      ec += (R[j] / (1000 * HB_EL[j].mw)) * lm * Math.exp(-0.7025187 * Math.sqrt(I) * Math.pow(HB_EL[j].zi, 1.5));
+    }
+    if(hMol > 0) ec += hMol * 44.5 * Math.exp(-0.7025187 * Math.sqrt(I));
     ec = hbRound(ec, 3);
   }
   out.ec = ec;
@@ -2121,7 +2129,7 @@ var HB_WATERS=[{"n":"Fish Water Quality","w":{"N_NO3":17.3,"N_NH4":0.17,"K":14.2
     return {id:'hb-'+i, hb:true, name:x.n, formula:x.f, tank:(x.t === 'A' || x.t === 'B') ? x.t : '-', conc:x.t, comp:x.m, purity:x.p > 0 ? x.p : 1, liquid:!!x.l, ml:!!x.l, density:x.d || 1, cost:x.c};
   });
   var hbCfg = (function(){
-    var d = {mode:'direct', unit:'ppm', dof:'S', siMode:'Si', ec:'lmc', wErr:0.01, vErr:0.1};
+    var d = {mode:'direct', unit:'ppm', dof:'S', siMode:'Si', ec:'lmc', wErr:0.01, vErr:0.1, hco3:0};
     try{ var sv = JSON.parse(localStorage.getItem('oroots_hb_cfg') || 'null'); if(sv && typeof sv === 'object') Object.keys(d).forEach(function(k){ if(sv[k] != null) d[k] = sv[k]; }); }catch(e){}
     return d;
   })();
@@ -2332,7 +2340,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
+var I18N_DICT = {}; var I18N_VER = "0fd57c427365";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -4973,7 +4981,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
   function batchAgeLabel(n){
     var d = batchAgeDays(n);
     if(d===null) return '—';
-    return n.transplantDate ? ('اتنقلت بعد '+d+' يوم') : (d+' يوم');
+    return n.transplantDate ? ((n.exitType ? 'خرجت بعد ' : 'اتنقلت بعد ')+d+' يوم') : (d+' يوم');
   }
   function sumTrays(list){ return list.reduce(function(sum,n){ return sum + batchTrays(n); }, 0); }
   function flattenNursery(){
@@ -6075,10 +6083,11 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
      weight-% pct = (X_grams * pct/100 * 1000) / V_liters  */
 
   /* ---------- charge balance (macro ions only — micros are meq-negligible) ---------- */
-  function computeChargeBalance(finalPpm){
+  function computeChargeBalance(finalPpm, hco3){
     var cations=0, anions=0;
     CATION_KEYS.forEach(function(k){ cations += (finalPpm[k]||0)/ION_ATOMIC_WEIGHT[k]*ION_VALENCE[k]; });
     ANION_KEYS.forEach(function(k){ anions += (finalPpm[k]||0)/ION_ATOMIC_WEIGHT[k]*ION_VALENCE[k]; });
+    anions += (parseFloat(hco3)||0)/61.017;   // البيكربونات (HCO₃⁻) من تحليل مياه المصدر
     return {cations:cations, anions:anions, diff:cations-anions};
   }
 
@@ -8977,7 +8986,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     soil:    {def:'entry',    tabs:[['entry','📝 إدخال القياسات'],['charts','📈 المخططات'],['records','📋 السجل']]},
     harvest: {def:'pipes',    tabs:[['pipes','🌿 المواسير'],['rows','🍅 خطوط الزراعة'],['history','📅 سجل المواسير'],['micro','🌱 المايكروجرين'],['charts','📈 الإنتاج والمخطط'],['records','📋 السجل']]},
     pests:   {def:'entry',    tabs:[['entry','📝 تسجيل إصابة'],['bio','🐞 المكافحة الحيوية'],['trend','📈 الاتجاه'],['records','📋 السجل']]},
-    nursery: {def:'entry',    tabs:[['entry','📝 تسجيل صينية'],['auto','🗓️ خطة الزراعة'],['records','📋 السجل'],['stock','📦 جرد وتسليم'],['plan','📊 الملخص والخطة']]},
+    nursery: {def:'entry',    tabs:[['entry','📝 تسجيل صينية'],['auto','🗓️ خطة الزراعة'],['records','📋 السجل'],['moves','📒 حركة الصواني'],['stock','📦 جرد وتسليم'],['plan','📊 الملخص والخطة']]},
     tasks:   {def:'mine',     tabs:[['mine','✅ مهامّك'],['assign','➕ تعيين مهمة'],['all','📋 كل المهام'],['sops','📖 الإجراءات']]},
     spray:   {def:'schedule', tabs:[['schedule','📅 الجدول'],['entry','➕ إضافة رش/تسميد']]},
     overview:{def:'main',     tabs:[['main','🏠 الأساسي'],['harvest','🌿 الحصاد'],['sw','💧 مياه النظام'],['sc','🌡️ مناخ الصوبة'],['so','🧺 حصاد ومهام النظام'],['trend','📈 الاتجاهات'],['costs','💰 التكاليف'],['stock','📦 المخازن والأسمدة']]},
@@ -10179,7 +10188,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
   }
   function hbBase(){
     return {targets:currentTargets, water:currentWater, volumeL:currentTankVolume, factor:hbFactor(), ab:hbCfg.mode === 'ab',
-      dof:hbCfg.dof, siMode:hbCfg.siMode, ec:hbCfg.ec, weightErr:hbCfg.wErr, volumeErr:hbCfg.vErr};
+      dof:hbCfg.dof, siMode:hbCfg.siMode, ec:hbCfg.ec, weightErr:hbCfg.wErr, volumeErr:hbCfg.vErr, extraIons:true, hco3:hbCfg.hco3};
   }
   function hbEval(){
     var items = currentMix.filter(function(m){ return getFertilizer(m.fertilizerId); });
@@ -10251,7 +10260,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     var ferts = allFertilizers(), ab = hbCfg.mode === 'ab', factor = hbFactor();
     var R = hbEval();
     var achieved = {}; HB_EL.forEach(function(e, j){ achieved[e.k] = R.ppm[j]; });
-    var balance = computeChargeBalance(achieved);
+    var balance = computeChargeBalance(achieved, hbCfg.hco3);
     var balanceDiffPct = balance.anions ? Math.abs(balance.diff)/balance.anions*100 : (balance.cations?100:0);
     var balanceStatus = balanceDiffPct <= 10 ? 'good' : 'alert';
     var unitLbl = HB_UNITS[hbCfg.unit].split(' ')[0];
@@ -10374,6 +10383,8 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
       '<p class="hint help-note" style="margin-top:-4px;">لو مياه الري فيها عناصر أصلًا (من تحليل المياه)، اكتبها هنا. الحساب بيخصمها من الهدف، والنتيجة النهائية بتضيفها.</p>'+
       '<div class="form-actions" style="flex-wrap:wrap;margin:0 0 8px;"><select id="hb-water-sel" style="padding:9px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--ink);"><option value="">— ملف مياه جاهز —</option>'+HB_WATERS.map(function(w, i){ return '<option value="'+i+'">'+escH(w.n)+'</option>'; }).join('')+'</select><button type="button" class="btn btn-ghost btn-sm" id="btn-load-water">تحميل</button></div>'+
       '<div class="form-grid">'+HB_EL.map(function(e, j){ return '<div class="field-sm"><label>'+hbElLabel(j)+'</label><input type="number" step="any" min="0" class="ltr nutrient-water-input" data-el="'+e.k+'" value="'+(currentWater[e.k]||0)+'"></div>'; }).join('')+'</div>'+
+      '<div class="form-grid"><div class="field-sm"><label>بيكربونات المياه HCO₃⁻ (ppm)</label><input type="number" step="any" min="0" class="ltr" id="hb-hco3" value="'+(hbCfg.hco3||0)+'"></div></div>'+
+      '<p class="hint help-note" style="margin-top:-2px;">البيكربونات (القلوية) من تحليل المياه بتدخل في ميزان الأيونات والـEC بس، ومش في حساب الأسمدة. لو بتستخدم حمض لمعادلتها، اكتب القيمة اللي فاضلة بعد المعادلة.</p>'+
       '<div class="form-actions"><button type="button" class="btn btn-ghost btn-sm" id="btn-zero-water">تصفير مياه المصدر</button></div></details>'+
 
       '</div><div class="nut-card"><h2 class="section-title" style="margin-top:0;">٣) اختار الأسمدة واحسب</h2>'+
@@ -10406,7 +10417,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
         climateStatChip('أنيونات (-)', fmtNum(balance.anions), 'meq/L')+
         '<div class="climate-chip" style="border-color:'+(balanceStatus==='alert'?'var(--alert)':'var(--good)')+';"><span class="cc-label">نسبة الفرق</span><span class="cc-val ltr num" style="'+(balanceStatus==='alert'?'color:var(--alert)':'color:var(--good)')+'">'+fmtNum(balanceDiffPct)+' <span class="cc-unit">%</span></span></div>'+
       '</div>'+
-      '<p class="hint help-note">EC محسوب بنموذج ('+(hbCfg.ec === 'lmc' ? 'LMCv2' : 'Empirical')+'). تقدير للتخطيط — أكّده دايمًا بجهاز EC حقيقي. GE = بُعد النتيجة عن الهدف، IE = أثر دقة الميزان والحجم.</p>'+
+      '<p class="hint help-note">EC محسوب بنموذج ('+(hbCfg.ec === 'lmc' ? 'LMCv2' : 'Empirical')+'). تقدير للتخطيط (بيحسب الكلوريد والبيكربونات كمان) — أكّده دايمًا بجهاز EC حقيقي. ميزان الأيونات بيشمل الصوديوم والبيكربونات. GE = بُعد النتيجة عن الهدف، IE = أثر دقة الميزان والحجم.</p>'+
       '<details class="nut-details" open><summary>نسب العناصر</summary>'+ratiosHtml+'</details>'+
       '<details class="nut-details"><summary>مساهمة كل سماد في كل عنصر</summary>'+perSubHtml+'</details>'+
       stockHtml+mixAnHtml+
@@ -10498,6 +10509,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
         if(it){ it.fixed = c.checked; if(c.checked) it.fixedAmt = it.grams; else delete it.fixedAmt; }
       });
     });
+    var hcoIn = $('#hb-hco3', body); if(hcoIn) hcoIn.addEventListener('change', function(){ hbCfg.hco3 = Math.max(0, parseFloat(this.value)||0); hbSaveCfg(); renderNutrientsPanel(); });
     $all('.nutrient-water-input', body).forEach(function(inp){
       inp.addEventListener('change', function(){ currentWater[this.getAttribute('data-el')] = parseFloat(this.value)||0; renderNutrientsPanel(); });
     });
@@ -11852,7 +11864,8 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
   LF_EXTRA_ON.nursery = function(){ return !!nurseryFilterCrop; };
   var nurseryFilterStatus = null; // null=all, 'pending'=still in nursery, 'done'=transplanted
   var nurseryEditingId = null;
-  var nurseryTransplantId = null;
+  var nurseryTransplantId = null, nurseryExitId = null, nurseryMovesCrop = '';
+  var NURSERY_EXIT_TYPES = {sale:'بيع / تسليم لعميل', waste:'تالف / فاقد', transfer:'تحويل لجهة تانية', other:'أخرى'};
   var nurseryLastMsg = null;
 
   function nurserySystemOptionsHtml(greenhouseName, selectedSystemId){
@@ -11920,6 +11933,88 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     });
   }
 
+  /* خروج صواني من المشتل لغير النزول في نظام (بيع / تالف / تحويل لجهة تانية): بيتسجّل زي النزول بالظبط (نفس سجل الباتش بيتقسم: الباقي يفضل في المشتل واللي خرج ليه سجل) بس معاه نوع الخروج */
+  function exitNurseryBatch(id, count, date, type, note){
+    var b = getNurseryBatch(id);
+    if(!b) return Promise.resolve(null);
+    var total = batchTrays(b), n = Math.min(Math.max(1, count), total), remaining = total - n, now = Date.now(), tail = {exitType:type, exitNote:note || ''}, jobs;
+    if(remaining === 0){
+      jobs = [saveNurseryBatch(Object.assign({}, b, tail, {transplantDate:date, updatedAt:now}))];
+    } else {
+      var out = Object.assign({}, b, tail, {id:genId(), trays:n, quantity:n*TRAY_SIZE, transplantDate:date, splitFrom:b.id, fromTrays:total, remainingAfter:remaining, by:currentUser||'', createdAt:now, updatedAt:now});
+      var left = Object.assign({}, b, {trays:remaining, quantity:remaining*TRAY_SIZE, updatedAt:now});
+      jobs = [saveNurseryBatch(left), saveNurseryBatch(out)];
+    }
+    var msg = 'خرج '+n+' صينية من '+(b.cropName||'—')+' ('+NURSERY_EXIT_TYPES[type]+') بتاريخ '+date+(remaining ? '، وباقي '+remaining+' في المشتل.' : '، ومفيش حاجة باقية من الباتش ده في المشتل.');
+    auditSuppress++;
+    return Promise.all(jobs).then(function(){ auditSuppress--; logAudit('edit', 'nursery', msg+(note ? ' — '+note : '')); return msg; }, function(e){ auditSuppress--; throw e; });
+  }
+  function renderNurseryExitForm(batch){
+    var holder = $('#nursery-form-holder');
+    if(!holder) return;
+    var total = batchTrays(batch);
+    holder.innerHTML =
+      '<form class="entry-form" id="nursery-exit-form">'+
+        '<p style="margin:0 0 10px;">الصنف: <strong>'+escH(batch.cropName)+'</strong> — زراعة '+escH(batch.sowDate||'—')+' — في المشتل دلوقتي: <strong>'+total+'</strong> صينية</p>'+
+        '<div class="form-grid">'+
+          '<div class="field-sm"><label>نوع الخروج</label><select id="nx-type">'+Object.keys(NURSERY_EXIT_TYPES).map(function(k){ return '<option value="'+k+'">'+NURSERY_EXIT_TYPES[k]+'</option>'; }).join('')+'</select></div>'+
+          '<div class="field-sm"><label>عدد الصواني اللي خرجت</label><input type="number" step="1" min="1" max="'+total+'" class="ltr" id="nx-count" value="1" required></div>'+
+          '<div class="field-sm"><label>تاريخ الخروج</label><input type="date" class="ltr" id="nx-date" value="'+todayStr()+'" required></div>'+
+          '<div class="field-sm full"><label>ملاحظة (العميل / السبب / الجهة)</label><input type="text" id="nx-note" maxlength="200"></div>'+
+        '</div>'+
+        '<p id="nx-preview" style="margin:8px 0;color:var(--muted);"></p>'+
+        '<div class="form-actions"><button type="submit" class="btn btn-primary btn-sm">تأكيد الخروج</button> <button type="button" class="btn btn-ghost btn-sm" id="nx-cancel">إلغاء</button></div>'+
+      '</form>';
+    function upd(){
+      var n = parseInt($('#nx-count').value, 10) || 0, el = $('#nx-preview');
+      el.textContent = (n < 1 || n > total) ? 'العدد لازم يكون من 1 لحد '+total : (n === total ? 'هتخرج كل الصواني ('+n+') ومش هيفضل حاجة في المشتل.' : 'هتخرج '+n+' ويفضل '+(total - n)+' في المشتل.');
+    }
+    $('#nx-count').addEventListener('input', upd); upd();
+    $('#nx-cancel').addEventListener('click', function(){ nurseryExitId = null; renderNurseryPanel(); });
+    $('#nursery-exit-form').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var n = parseInt($('#nx-count').value, 10) || 0, date = $('#nx-date').value, type = $('#nx-type').value, note = $('#nx-note').value.trim();
+      if(n < 1 || n > total){ toast('العدد لازم يكون من 1 لحد '+total); return; }
+      if(!date){ toast('اختار تاريخ الخروج'); return; }
+      if(batch.sowDate && date < batch.sowDate){ toast('تاريخ الخروج قبل تاريخ الزراعة'); return; }
+      exitNurseryBatch(batch.id, n, date, type, note).then(function(msg){ nurseryLastMsg = msg; nurseryExitId = null; toast(msg); renderNurseryPanel(); }).catch(function(e){ console.error(e); toast('حصل خطأ، حاول تاني'); });
+    });
+  }
+  /* دفتر حركة الصواني: لكل باتش (زراعة) سطر «دخول» بعدد الصواني الأصلي، وبعده سطور «خروج» (نزول في نظام / حصاد مايكروجرين / بيع / تالف / تحويل) والباقي في المشتل بعد كل حركة */
+  function nurseryLedger(){
+    var fam = {}, out = [];
+    nurseryLog.forEach(function(n){ var root = n.splitFrom || n.id; (fam[root] = fam[root] || []).push(n); });
+    Object.keys(fam).forEach(function(k){
+      var mem = fam[k], root = mem.filter(function(m){ return m.id === k; })[0] || mem[0], initial = sumTrays(mem);
+      var ev = mem.filter(function(m){ return m.transplantDate; }).map(function(m){
+        var sys = m.systemId ? getSystem(m.systemId) : null, type = m.harvested ? 'حصاد مايكروجرين' : (m.exitType ? NURSERY_EXIT_TYPES[m.exitType] : 'نزول في نظام');
+        var where = m.harvested ? ((m.containers||0)+' عبوة') : (m.exitType ? (m.exitNote || '') : ((m.greenhouse || '')+(sys ? ' / '+sys.name : '')));
+        return {date:m.transplantDate, trays:batchTrays(m), type:type, where:where, by:m.by || '', at:m.createdAt || 0};
+      }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)) || a.at - b.at; });
+      var left = initial; ev.forEach(function(e){ left -= e.trays; e.left = left; });
+      out.push({crop:root.cropName, sowDate:root.sowDate || '', initial:initial, by:root.by || '', ev:ev, inNursery:Math.max(0, left)});
+    });
+    return out.sort(function(a, b){ return String(b.sowDate).localeCompare(String(a.sowDate)); });
+  }
+  function nurseryMovesHtml(){
+    var led = nurseryLedger(), crops = {};
+    led.forEach(function(b){ var k = cropKey(b.crop); if(k) crops[k] = String(b.crop).trim(); });
+    if(nurseryMovesCrop && !crops[nurseryMovesCrop]) nurseryMovesCrop = '';
+    var list = led.filter(function(b){ return !nurseryMovesCrop || cropKey(b.crop) === nurseryMovesCrop; });
+    var totIn = 0, totOut = 0, totLeft = 0;
+    list.forEach(function(b){ totIn += b.initial; totLeft += b.inNursery; totOut += b.initial - b.inNursery; });
+    var sel = '<div class="form-grid"><div class="field-sm"><label>الصنف</label><select id="nm-crop"><option value="">كل الأصناف</option>'+Object.keys(crops).sort(function(a, b){ return crops[a].localeCompare(crops[b], 'ar'); }).map(function(k){ return '<option value="'+escH(k)+'"'+(k === nurseryMovesCrop ? ' selected' : '')+'>'+escH(crops[k])+'</option>'; }).join('')+'</select></div></div>';
+    var body = list.map(function(b){
+      var head = '<tr class="nm-head"><td colspan="6"><strong>'+escH(b.crop || '—')+'</strong> — زراعة <span class="ltr">'+escH(b.sowDate || '—')+'</span> — دخل <strong>'+b.initial+'</strong> صينية — باقي في المشتل <strong>'+b.inNursery+'</strong></td></tr>';
+      var inRow = '<tr><td class="ltr">'+escH(b.sowDate || '—')+'</td><td><span class="status-pill good">⬇️ دخول</span></td><td class="num">+'+b.initial+'</td><td class="num">'+b.initial+'</td><td>زراعة الباتش</td><td>'+escH(b.by || '—')+'</td></tr>';
+      var evRows = b.ev.map(function(e){ return '<tr><td class="ltr">'+escH(e.date)+'</td><td><span class="status-pill alert">⬆️ خروج — '+escH(e.type)+'</span></td><td class="num">−'+e.trays+'</td><td class="num">'+e.left+'</td><td>'+escH(e.where || '—')+'</td><td>'+escH(e.by || '—')+'</td></tr>'; }).join('');
+      return head+inRow+evRows;
+    }).join('');
+    return '<h2 class="section-title" style="margin-top:0;">📒 حركة الصواني (دخول / خروج)</h2>'+
+      '<p class="hint help-note">كل باتش بيبدأ بسطر «دخول» بعدد صواني الزراعة، وبعدها كل «خروج» (نزول في نظام، حصاد مايكروجرين، بيع، تالف، تحويل) بتاريخه وعدده والباقي في المشتل. تسجّل الخروج من «السجل» بزرار «خروج» أو «نزّل للنظام».</p>'+sel+
+      '<div class="climate-stats">'+climateStatChip('دخل', totIn, 'صينية')+climateStatChip('خرج', totOut, 'صينية')+climateStatChip('باقي في المشتل', totLeft, 'صينية')+'</div>'+
+      (list.length ? '<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>الصواني</th><th>الباقي بعدها</th><th>التفاصيل</th><th>بواسطة</th></tr></thead><tbody>'+body+'</tbody></table></div>' : '<p class="empty-note">مفيش حركة لسه.</p>');
+  }
   function renderNurseryTransplantForm(batch){
     var holder = $('#nursery-form-holder');
     if(!holder) return;
@@ -12360,11 +12455,13 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
       var sys = n.systemId ? getSystem(n.systemId) : null;
       var statusHtml = n.harvested
         ? '<span class="status-pill good">اتحصدت '+n.transplantDate+' — '+(n.containers||0)+' عبوة = '+fmtGrams(n.totalG)+'</span>'
+        : (n.transplantDate && n.exitType)
+        ? '<span class="status-pill warn">خرجت '+n.transplantDate+' — '+escH(NURSERY_EXIT_TYPES[n.exitType] || '')+(n.exitNote ? ' ('+escH(n.exitNote)+')' : '')+'</span>'
         : n.transplantDate
         ? '<span class="status-pill good">اتنقلت '+n.transplantDate+(n.greenhouse?(' — '+escH(n.greenhouse)):'')+(sys?(' / '+escH(sys.name)):'')+'</span>'
         : '<span class="status-pill alert">لسه في المشتل</span>';
       if(n.transplantDate && n.fromTrays){
-        statusHtml += '<div style="color:var(--muted);font-size:0.76rem;margin-top:4px;">'+(n.harvested?'اتحصد ':'نزل ')+batchTrays(n)+' من '+n.fromTrays+' — باقي '+n.remainingAfter+' في المشتل</div>';
+        statusHtml += '<div style="color:var(--muted);font-size:0.76rem;margin-top:4px;">'+(n.harvested?'اتحصد ':(n.exitType?'خرج ':'نزل '))+batchTrays(n)+' من '+n.fromTrays+' — باقي '+n.remainingAfter+' في المشتل</div>';
       }
       return '<tr data-id="'+n.id+'"'+lfAttr('nursery', n.sowDate)+' data-crop="'+escH(cropKey(n.cropName))+'" data-trays="'+batchTrays(n)+'">'+
         '<td class="ltr">'+n.sowDate+'</td>'+
@@ -12373,7 +12470,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
         '<td>'+batchAgeLabel(n)+'</td>'+
         '<td>'+statusHtml+'</td>'+
         '<td>'+escH(n.note||'—')+'</td>'+
-        '<td><div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:110px;">'+(n.transplantDate?'':'<button class="btn btn-primary btn-sm nursery-transplant-btn" style="border-radius:8px;white-space:nowrap;">'+(isMicroCrop(n.cropName)?'حصاد':'نزّل للنظام')+'</button>')+'<button class="btn-ghost btn-sm nursery-edit-btn" style="border-radius:8px;white-space:nowrap;">تعديل</button></div></td>'+
+        '<td><div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:110px;">'+(n.transplantDate?'':'<button class="btn btn-primary btn-sm nursery-transplant-btn" style="border-radius:8px;white-space:nowrap;">'+(isMicroCrop(n.cropName)?'حصاد':'نزّل للنظام')+'</button><button class="btn btn-ghost btn-sm nursery-exit-btn" style="border-radius:8px;white-space:nowrap;">📤 خروج</button>')+'<button class="btn-ghost btn-sm nursery-edit-btn" style="border-radius:8px;white-space:nowrap;">تعديل</button></div></td>'+
         '<td>'+rnBtn('nursery', n.id)+' <button class="del-btn nursery-delete-btn" title="حذف">✕</button></td>'+
       '</tr>';
     }).join('') : '';
@@ -12381,12 +12478,14 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     var editingBatch = nurseryEditingId ? getNurseryBatch(nurseryEditingId) : null;
     var tBatch = nurseryTransplantId ? getNurseryBatch(nurseryTransplantId) : null;
     if(tBatch && tBatch.transplantDate){ tBatch = null; nurseryTransplantId = null; }
+    var xBatch = nurseryExitId ? getNurseryBatch(nurseryExitId) : null;
+    if(xBatch && xBatch.transplantDate){ xBatch = null; nurseryExitId = null; }
 
     if(!nurseryPlanSystemId && systems.length) nurseryPlanSystemId = systems[0].id;
     var planSectionHtml = nurseryTilesHtml();
 
     body.innerHTML =
-      '<div data-sub="entry"><h2 class="section-title" style="margin-top:0;">'+(tBatch?(isMicroCrop(tBatch.cropName)?'حصاد صواني مايكروجرين':'نقل صواني للنظام'):(editingBatch?'تعديل سجل الصينية':'تسجيل صينية جديدة'))+'</h2>'+
+      '<div data-sub="entry"><h2 class="section-title" style="margin-top:0;">'+(xBatch?'📤 خروج صواني من المشتل':tBatch?(isMicroCrop(tBatch.cropName)?'حصاد صواني مايكروجرين':'نقل صواني للنظام'):(editingBatch?'تعديل سجل الصينية':'تسجيل صينية جديدة'))+'</h2>'+
       '<div id="nursery-form-holder"></div>'+
 
       (nurseryLastMsg ? '<div class="stat-card" style="margin:12px 0;border-inline-start:4px solid var(--brand);">✅ '+escH(nurseryLastMsg)+'</div>' : '') +
@@ -12396,6 +12495,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
       lfBarHtml('nursery')+
       '<div class="table-wrap"><table><thead><tr><th>تاريخ الزراعة</th><th>الصنف</th><th>الصواني</th><th>العمر</th><th>الحالة</th><th>ملاحظة</th><th></th><th></th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'+
       (list.length ? '' : '<p class="empty-note">لا توجد سجلات.</p>') +'</div>'+
+      '<div data-sub="moves">'+nurseryMovesHtml()+'</div>'+
       '<div data-sub="auto">'+autoPlanHtml()+'</div>'+
       '<div data-sub="stock"><h2 class="section-title" style="margin-top:0;">📦 جرد المشتل والتسليم</h2><div id="nursery-stock"></div></div>'+
       '<div data-sub="plan">'+nurserySummaryHtml(all) +
@@ -12412,7 +12512,11 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
         lfApply('nursery');
       });
     });
-    if(tBatch){
+    if(xBatch){
+      renderNurseryExitForm(xBatch);
+      var hold2 = $('#nursery-form-holder');
+      if(hold2 && hold2.scrollIntoView) hold2.scrollIntoView({behavior:'smooth', block:'center'});
+    } else if(tBatch){
       if(isMicroCrop(tBatch.cropName)) renderNurseryMicroForm(tBatch); else renderNurseryTransplantForm(tBatch);
       var hold = $('#nursery-form-holder');
       if(hold && hold.scrollIntoView) hold.scrollIntoView({behavior:'smooth', block:'center'});
@@ -12431,6 +12535,10 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
         renderNurseryPanel();
       });
     });
+    $all('.nursery-exit-btn', body).forEach(function(btn){
+      btn.addEventListener('click', function(){ panelSubSet('nursery','entry','temp'); nurseryExitId = btn.closest('tr').getAttribute('data-id'); nurseryTransplantId = null; nurseryEditingId = null; renderNurseryPanel(); });
+    });
+    var nmc = $('#nm-crop', body); if(nmc) nmc.addEventListener('change', function(){ nurseryMovesCrop = this.value; renderNurseryPanel(); });
     $all('.nursery-transplant-btn', body).forEach(function(btn){
       btn.addEventListener('click', function(){
         panelSubSet('nursery','entry','temp'); nurseryTransplantId = btn.closest('tr').getAttribute('data-id');
@@ -13828,7 +13936,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     var out = {};
     harvestLog.forEach(function(h){
       var d = String(h.ts||'').slice(0, 10), m = Q_HV_UNIT[h.unit];
-      if(!m || d < from || d > to || !qHvMatch(h.cropName, product)) return;
+      if(!m || (from && d < from) || (to && d > to) || !qHvMatch(h.cropName, product)) return;
       out[m[0]] = (out[m[0]] || 0) + (parseFloat(h.quantity) || 0)*m[1];
     });
     Object.keys(out).forEach(function(k){ out[k] = Math.round(out[k]*1000)/1000; });
@@ -13841,14 +13949,48 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
   }
   function qSortBelongsToOrder(ss, order){ return ss.orderId ? ss.orderId===order.id : ss.date===order.date; }
   function qSortsForOrder(order){ return qSorts.filter(function(ss){ return qSortBelongsToOrder(ss, order); }); }
-  function qSortedForOrder(order, product, unit){
-    var tot = 0;
-    qSorts.forEach(function(ss){
-      if(!qSortBelongsToOrder(ss, order)) return;
-      (ss.items||[]).forEach(function(it){ if(cropKey(it.product)===cropKey(product) && (it.unit||'kg')===(unit||'kg')) tot += qNum(it.sorted); });
-    });
-    return tot;
+  /* الطلب بيتفك لمواد خام: الميكس (ليفي ميكس 88 مثلًا) بيتفتح لأصنافه من وصفته (جرامات الكيس × عدد الأكياس)، والصنف المنفرد المربوط بمكوّن بيتحول لمكوّنه،
+     وأي صنف مش في قايمة الأصناف بيفضل زي ما هو. ده اللي بيتفرز فعلًا (الفرز على المادة الخام مش على المنتج). */
+  function qOrderNeeds(order){
+    var out = {}, list = [];
+    function add(product, unit, req, src){
+      if(!(req > 0) || !String(product||'').trim()) return;
+      var k = cropKey(product)+'|'+(unit||'kg'), e = out[k];
+      if(!e){ e = out[k] = {key:k, product:cropNameClean(product), unit:unit||'kg', required:0, from:[]}; list.push(e); }
+      e.required += req; if(src && e.from.indexOf(src) < 0) e.from.push(src);
+    }
+    var calc = orderCalc(order && order.items || []);
+    Object.keys(calc.ing).forEach(function(k){ var o = calc.ing[k]; add(k, 'kg', Math.round(o.total) / 1000, Object.keys(o.src).join('، ')); });
+    calc.other.forEach(function(x){ add(x.name, x.unit, x.qty, ''); });
+    (order && order.items || []).forEach(function(it){ if(String(it.product||'').trim() && !orderProductByName(it.product)) add(it.product, it.unit || 'kg', qNum(it.required), ''); });
+    return list;
   }
+  function qNeedFor(order, material, unit){
+    var k = cropKey(material)+'|'+(unit || 'kg'), res = null;
+    qOrderNeeds(order).forEach(function(n){ if(n.key === k) res = n; });
+    if(!res && !unit) qOrderNeeds(order).forEach(function(n){ if(!res && cropKey(n.product) === cropKey(material)) res = n; });
+    return res;
+  }
+  /* اللي اتفرز من مادة خام لطلب: الفرز المربوط بالطلب بالكامل، والفرز غير المربوط (بنفس التاريخ) بيتوزّع على طلبات اليوم اللي محتاجة المادة دي بنسبة المطلوب،
+     فنفس الفرزة ما بتتحسبش كاملة لكل طلب. */
+  function qSortedForOrder(order, product, unit){
+    var u = unit || 'kg', pk = cropKey(product), linked = 0, loose = 0;
+    qSorts.forEach(function(ss){
+      var take = 0;
+      (ss.items||[]).forEach(function(it){ if(cropKey(it.product)===pk && (it.unit||'kg')===u) take += qNum(it.sorted); });
+      if(!take) return;
+      if(ss.orderId){ if(ss.orderId===order.id) linked += take; }
+      else if(ss.date===order.date) loose += take;
+    });
+    if(loose){
+      var mine = 0, all = 0, cnt = 0;
+      qOrders.forEach(function(o){ if(o.date!==order.date) return; var n = qNeedFor(o, product, u); if(!n) return; cnt++; all += n.required; if(o.id===order.id) mine = n.required; });
+      var share = cnt ? (all > 0 ? mine/all : (mine || o_has(order, product, u) ? 1/cnt : 0)) : 0;
+      loose = loose * share;
+    }
+    return Math.round((linked + loose) * 1000) / 1000;
+  }
+  function o_has(order, product, unit){ return !!qNeedFor(order, product, unit); }
   function qDraftFormHtml(d){
     var products = cropNamesList();
     var prodSel = function(i, cur){
@@ -13908,7 +14050,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
       var h = document.getElementById('q-reqhint-'+i);
       if(h){
         var ord = null, oi = null;
-        dayOrders.some(function(o){ var x = qOrderItemFor(o, it.product); if(x){ ord = o; oi = x; return true; } return false; });
+        dayOrders.some(function(o){ var x = qNeedFor(o, it.product, it.unit); if(x){ ord = o; oi = {required:x.required, unit:x.unit}; return true; } return false; });
         h.innerHTML = (oi && qNum(it.required)!==qNum(oi.required)) ? ('المطلوب في الطلب '+escH(qOrderLabel(ord))+': <strong>'+qFmt(qNum(oi.required))+'</strong> '+Q_UNITS[oi.unit||'kg']+' <button type="button" class="btn btn-ghost btn-sm q-use-req" data-i="'+i+'">استخدمه</button>') : '';
         var ub = h.querySelector('.q-use-req'); if(ub) ub.addEventListener('click', function(){ it.required = qNum(oi.required); it.unit = oi.unit||'kg'; renderQualityPanel(); });
       }
@@ -13950,15 +14092,16 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     $('#q-fill-btn', form).addEventListener('click', function(){
       var ord = qOrderById(d.orderId);
       if(!ord){ toast('اختار الطلب الأول'); return; }
-      var oitems = (ord.items||[]).filter(function(x){ return String(x.product||'').trim(); });
-      if(!oitems.length){ toast('الطلب ده مفيهوش أصناف'); return; }
-      d.items = oitems.map(function(oi){
-        var ex = d.items.filter(function(x){ return cropKey(x.product)===cropKey(oi.product); })[0], it = ex || qNewItem(), unit = oi.unit || 'kg', hs = qHarvestSum(oi.product, d.hvFrom, d.hvTo);
-        it.product = oi.product; it.unit = unit; it.required = qNum(oi.required);
-        if(hs[unit] !== undefined) it.received = hs[unit]; else if(!ex) it.received = '';
+      var needs = qOrderNeeds(ord);
+      if(!needs.length){ toast('الطلب ده مفيهوش أصناف'); return; }
+      d.items = needs.map(function(nd){
+        var ex = d.items.filter(function(x){ return cropKey(x.product)===cropKey(nd.product) && (x.unit||'kg')===nd.unit; })[0], it = ex || qNewItem(), hs = qHarvestSum(nd.product, d.hvFrom, d.hvTo);
+        it.product = nd.product; it.unit = nd.unit; it.required = Math.round(nd.required * 1000) / 1000;
+        if(nd.from.length && !it.note) it.note = 'من: ' + nd.from.join('، ');
+        if(hs[nd.unit] !== undefined) it.received = hs[nd.unit]; else if(!ex) it.received = '';
         return it;
       });
-      d.date = d.date || ord.date; toast('اتملّت من الطلب والحصاد — راجع الأرقام واكتب «بعد الفرز»'); rerender();
+      d.date = d.date || ord.date; toast('اتملّت بالمواد الخام (الميكس اتفتح لأصنافه) ومن الحصاد — راجع الأرقام واكتب «بعد الفرز»'); rerender();
     });
     $('#q-cancel-btn', form).addEventListener('click', function(){ qDraft = null; rerender(); });
     form.addEventListener('submit', function(ev){
@@ -14484,16 +14627,17 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     return batch.commit().then(function(){ logAudit('edit','quality','نقل بيانات فرز قديمة من '+list.length+' طلب إلى قسم الفرز'); return list.length; });
   }
   function qOrderCardHtml(o){
-    var rows = (o.items||[]).map(function(it){
-      var req = qNum(it.required), got = qSortedForOrder(o, it.product, it.unit), pct = qPct(got, req);
+    var prods = (o.items||[]).filter(function(it){ return String(it.product||'').trim(); }).map(function(it){ return escH(it.product)+' × '+qFmt(qNum(it.required))+' '+Q_UNITS[it.unit||'kg']; }).join('، ');
+    var rows = qOrderNeeds(o).map(function(nd){
+      var req = nd.required, got = qSortedForOrder(o, nd.product, nd.unit), pct = qPct(got, req);
       var cls = pct>=100 ? 'good' : (pct>0 ? 'warn' : '');
-      return '<tr><td><strong>'+escH(it.product)+'</strong></td><td class="num">'+qFmt(req)+' '+Q_UNITS[it.unit||'kg']+'</td><td class="num">'+qFmt(got)+'</td><td><span class="status-pill '+cls+'">'+qFmt(pct)+'%</span></td></tr>';
+      return '<tr><td><strong>'+escH(nd.product)+'</strong>'+(nd.from.length ? '<div class="hint" style="margin:0;">من: '+escH(nd.from.join('، '))+'</div>' : '')+'</td><td class="num">'+qFmt(req)+' '+Q_UNITS[nd.unit||'kg']+'</td><td class="num">'+qFmt(got)+'</td><td><span class="status-pill '+cls+'">'+qFmt(pct)+'%</span></td></tr>';
     }).join('');
     var nSort = qSortsForOrder(o).length;
     return '<div class="q-order" data-id="'+escH(o.id)+'"'+lfAttr('qord', o.date)+'>'+
       '<div class="q-order-head"><strong>'+escH(qOrderLabel(o))+'</strong><span class="hint" style="margin:0;">'+((o.orderNo||o.customer) ? escH(o.date) : '')+'</span></div>'+
-      '<div class="table-wrap cropref-wrap"><table><thead><tr><th>الصنف</th><th>المطلوب</th><th>اتفرز</th><th>التنفيذ</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-      orderCalcHtml(o.items||[], '🧮 المكونات المطلوبة للطلب')+'<div class="hint" style="margin:4px 0;">'+(nSort?('🧺 مرتبط بـ '+nSort+' جلسة فرز'):'لسه ما اتفرزش لطلب ده')+'</div>'+
+      '<div class="hint" style="margin:2px 0;">📦 الأصناف: '+prods+'</div><div class="table-wrap cropref-wrap"><table><thead><tr><th>المادة الخام</th><th>المطلوب</th><th>اتفرز</th><th>التنفيذ</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      orderCalcHtml(o.items||[], '🧮 المكونات المطلوبة للطلب (بالجرامات)')+'<div class="hint" style="margin:4px 0;">'+(nSort?('🧺 مرتبط بـ '+nSort+' جلسة فرز'):'لسه ما اتفرزش لطلب ده')+'</div>'+
       (o.notes?('<div class="hint">📝 '+escH(o.notes)+'</div>'):'')+
       '<div class="form-actions" style="margin-top:8px;">'+rnBtn('qualityOrders', o.id)+' <button type="button" class="btn btn-ghost btn-sm q-edit">✏️ تعديل</button> <button type="button" class="btn btn-ghost btn-sm q-print-order">🖨️ طباعة</button> <button type="button" class="del-btn q-del" title="حذف">✕</button></div></div>';
   }
@@ -14533,9 +14677,9 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
       return '<tr><td>'+escH(qSortLabel(r.o))+(r.o.orderNo?('<div class="hint" style="margin:0;">طلب #'+escH(r.o.orderNo)+'</div>'):'')+'</td><td>'+u+'</td></tr>';
     }).join('');
     var ordRows = ords.map(function(o){
-      var lines = (o.items||[]).filter(function(it){ return !qRep.product || cropKey(it.product)===cropKey(qRep.product); }).map(function(it){
-        var req = qNum(it.required), got = qSortedForOrder(o, it.product, it.unit);
-        return escH(it.product)+': مطلوب '+qFmt(req)+' '+Q_UNITS[it.unit||'kg']+' — اتفرز '+qFmt(got)+' ('+qFmt(qPct(got, req))+'%)';
+      var lines = qOrderNeeds(o).filter(function(nd){ return !qRep.product || cropKey(nd.product)===cropKey(qRep.product); }).map(function(nd){
+        var req = nd.required, got = qSortedForOrder(o, nd.product, nd.unit);
+        return escH(nd.product)+': مطلوب '+qFmt(req)+' '+Q_UNITS[nd.unit||'kg']+' — اتفرز '+qFmt(got)+' ('+qFmt(qPct(got, req))+'%)';
       }).join('<br>');
       return lines ? '<tr><td>'+escH(qOrderLabel(o))+'<div class="hint" style="margin:0;">'+escH(o.date)+'</div></td><td>'+lines+'</td></tr>' : '';
     }).join('');
@@ -14550,7 +14694,7 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
       '<h3 class="section-title">📣 الشكاوى في الفترة</h3><p>'+cs.length+' شكوى — مفتوحة: '+open+(Object.keys(byType).length?(' — '+Object.keys(byType).map(function(k){ return escH(k)+': '+byType[k]; }).join('، ')):'')+'</p>';
   }
   function qReportsViewHtml(){
-    var prods = {}; qSorts.forEach(function(o){ (o.items||[]).forEach(function(it){ prods[cropKey(it.product)] = cropNameClean(it.product); }); }); qOrders.forEach(function(o){ (o.items||[]).forEach(function(it){ prods[cropKey(it.product)] = cropNameClean(it.product); }); });
+    var prods = {}; qSorts.forEach(function(o){ (o.items||[]).forEach(function(it){ prods[cropKey(it.product)] = cropNameClean(it.product); }); }); qOrders.forEach(function(o){ qOrderNeeds(o).forEach(function(nd){ prods[cropKey(nd.product)] = nd.product; }); });
     return '<div class="form-grid"><div class="field-sm"><label>من</label><input type="date" class="ltr q-draft" id="qr-from" value="'+qRep.from+'"></div><div class="field-sm"><label>إلى</label><input type="date" class="ltr q-draft" id="qr-to" value="'+qRep.to+'"></div>'+
       '<div class="field-sm full"><label>المادة الخام / الصنف</label><select class="q-draft" id="qr-product"><option value="">الكل</option>'+Object.keys(prods).map(function(k){ return '<option value="'+escH(prods[k])+'"'+(cropKey(qRep.product)===k?' selected':'')+'>'+escH(prods[k])+'</option>'; }).join('')+'</select></div></div>'+
       '<div class="form-actions"><button type="button" class="btn btn-ghost btn-sm" id="qr-clear">✕ مسح التصفية</button> <button type="button" class="btn btn-ghost btn-sm" id="qr-csv">تصدير الفرز CSV</button> <button type="button" class="btn btn-ghost btn-sm" id="qr-csv-orders">تصدير الطلبات CSV</button> <button type="button" class="btn btn-primary btn-sm" id="qr-print">🖨️ اطبع التقرير</button></div>'+
@@ -14779,10 +14923,10 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
     var today = todayStr(), end7 = planAddDays(today, 7), end14 = planAddDays(today, 14), out = {};
     qOrders.forEach(function(o){
       var d = String(o.date||''); if(!d || d < today || d > end14) return;
-      (o.items || []).forEach(function(it){
-        var q = parseFloat(it.required); if(!(q > 0)) return;
-        var kg = it.unit==='g' ? q/1000 : (it.unit==='kg' || !it.unit ? q : NaN);
-        var k = cropKey(it.product), e = out[k] || (out[k] = {name:it.product, d7:0, d14:0, other:0});
+      qOrderNeeds(o).forEach(function(nd){
+        var q = nd.required; if(!(q > 0)) return;
+        var kg = nd.unit==='kg' ? q : NaN;
+        var k = cropKey(nd.product), e = out[k] || (out[k] = {name:nd.product, d7:0, d14:0, other:0});
         if(!isFinite(kg)){ e.other += q; return; }
         if(d <= end7) e.d7 += kg; e.d14 += kg;
       });
@@ -18541,10 +18685,12 @@ var I18N_DICT = {}; var I18N_VER = "3dc5f4a461d0";
   function ensureReadingsRange(days, silent){
     var need = (days===null) ? Infinity : days, cur = (readingsLoadDays===null) ? Infinity : readingsLoadDays;
     if(!(need > cur)) return;
-    if(need > 30){   // فترة أطول من ٣٠ يوم = آلاف المستندات من حصتك اليومية: لازم موافقة صريحة
+    var okNeed = 0; try{ okNeed = parseInt(sessionStorage.getItem('oroots_rd_ok'), 10) || 0; }catch(e){}
+    if(need > 30 && !aiLocal() && !(need !== Infinity && need <= okNeed)){   // فترة أطول من ٣٠ يوم على Firebase = آلاف المستندات من حصتك اليومية: لازم موافقة صريحة (على السيرفر المحلي مفيش حصة، فمفيش سؤال)
       var nn = need === Infinity ? 365 : need, perDay = Math.max(20, readingsDocs.length / Math.max(1, cur === Infinity ? 365 : cur)), est = Math.min(20000, Math.round(perDay * nn));
       if(need <= readingsDeclined) return;
       if(!window.confirm('عرض فترة أطول من ٣٠ يوم هيحمّل حوالي '+est.toLocaleString('en-US')+' مستند قراءات من Firebase (الحصة المجانية اليومية ٥٠٬٠٠٠ قراءة للفريق كله). تكمّل؟')){ readingsDeclined = need; return; }
+      if(need !== Infinity){ try{ sessionStorage.setItem('oroots_rd_ok', String(need)); }catch(e){} }
     }
     readsCold.readings = true; readsSeen.readings = false;
     readingsLoadDays = days;

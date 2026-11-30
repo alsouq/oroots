@@ -83,6 +83,17 @@ assert(!r.warnings.some(w => w.code === 'nnls'), 'عيّنة HydroBuddy: من غ
   const bad2 = E.hbCompute(Object.assign({targets:{N_NO3:150, K:200, Ca:120, P:10}, water:{P:2, K:5}}, base2));
   assert.deepStrictEqual(bad2.error, {code:'noSource', element:'P'}, 'عجز حقيقي في الفوسفور ومفيش مصدر: لسه خطأ');
 }
+
+// EC: الكلوريد والبيكربونات (خيار extraIons). من غير الخيار = مطابق لـ HydroBuddy بالظبط (2.446)، ومعاه الـEC أعلى بقدر موصّلية الكلوريد والبيكربونات
+{
+  const base2 = Object.assign({}, inp, {extraIons:false}), withCl = Object.assign({}, inp, {extraIons:true, hco3:0}), withH = Object.assign({}, inp, {extraIons:true, hco3:200});
+  assert.strictEqual(E.hbCompute(base2).ec, 2.446, 'من غير extraIons: زي HydroBuddy');
+  const e1 = E.hbCompute(withCl).ec, e2 = E.hbCompute(withH).ec;
+  assert(e1 > 2.446 && e1 - 2.446 < 0.06, 'الكلوريد (16 ppm) بيزوّد EC شوية: ' + e1);
+  assert(e2 - e1 > 0.08 && e2 - e1 < 0.2, '200 ppm بيكربونات بتزوّد EC حوالي 0.1: ' + (e2 - e1));
+  const hiCl = E.hbCompute(Object.assign({}, inp, {extraIons:true, water:Object.assign({}, water, {Cl:250})})).ec - E.hbCompute(Object.assign({}, inp, {water:Object.assign({}, water, {Cl:250})})).ec;
+  assert(hiCl > 0.3 && hiCl < 0.6, 'كلوريد 250 ppm: الفرق عن مرجع HydroBuddy حوالي 0.4–0.5 dS/m: ' + hiCl);
+}
 // تطابق النسخة المضمّنة في index.html
 const eng = fs.readFileSync(path.join(__dirname, '../hb-engine.js'), 'utf8'), idx = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const blk = s => s.slice(s.indexOf('/*HB-BEGIN*/'), s.indexOf('/*HB-END*/') + 10);

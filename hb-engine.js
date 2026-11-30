@@ -199,8 +199,16 @@ function hbCompute(inp){
     for(j=0;j<16;j++) ec += R[j] * HB_EL[j].emp;
     ec = hbRound(ec + 0.39661671, 3);
   } else {
+    /* inp.extraIons: مرجع HydroBuddy بيسيب الكلوريد من غير موصّلية (0) ومبيعرفش البيكربونات، فالـEC بيطلع أقل من الحقيقي في المياه اللي فيها كلوريد أو بيكربونات.
+       لو اتفعّلت: الكلوريد بيتحسب بموصّليته الحدّية (76.31) والبيكربونات (inp.hco3 ppm) بـ 44.5 S·cm²/mol. من غير الخيار ده الحساب مطابق لـ HydroBuddy بالظبط. */
+    var extra = !!inp.extraIons, hco3 = extra ? Math.max(0, +inp.hco3 || 0) : 0, hMol = hco3 / (1000 * 61.017);
     for(j=0;j<16;j++) I += HB_EL[j].zi * HB_EL[j].zi * (R[j] / (1000 * HB_EL[j].mw));
-    for(j=0;j<16;j++) ec += (R[j] / (1000 * HB_EL[j].mw)) * HB_EL[j].lmc * Math.exp(-0.7025187 * Math.sqrt(I) * Math.pow(HB_EL[j].zi, 1.5));
+    I += hMol;
+    for(j=0;j<16;j++){
+      var lm = (extra && HB_EL[j].k === 'Cl') ? 76.31 : HB_EL[j].lmc;
+      ec += (R[j] / (1000 * HB_EL[j].mw)) * lm * Math.exp(-0.7025187 * Math.sqrt(I) * Math.pow(HB_EL[j].zi, 1.5));
+    }
+    if(hMol > 0) ec += hMol * 44.5 * Math.exp(-0.7025187 * Math.sqrt(I));
     ec = hbRound(ec, 3);
   }
   out.ec = ec;
