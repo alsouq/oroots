@@ -5651,3 +5651,7 @@ Kc من الجدول العام للمحصول، معايرته من الاست�
 بقرا ملف الـ PDF…	Reading the PDF…	Reading the PDF…
 (PDF اتقرا بس شكل الجدول مش متعرّف عليه — لو الملف مصوّر/ممسوح مش هيشتغل، جرّب تلصق النص)	(PDF was read but the table layout was not recognised — a scanned/photographed file will not work; try pasting the text)	(PDF was read but the table layout was not recognised — a scanned/photographed file will not work; try pasting the text)
 تعذّر قراءة الـ PDF: {}	Could not read the PDF: {0}	Could not read the PDF: {0}
+ده بيان تعبئة (إجماليات اليوم لكل صنف) — هيتسجّل طلب واحد من غير عميل.	This is a packing statement (daily totals per product) — it will be saved as one order with no customer.	This is a packing statement (daily totals per product) — it will be saved as one order with no customer.
+📦 بيان تعبئة — إجماليات اليوم (من غير عميل)	📦 Packing statement — daily totals (no customer)	📦 Packing statement — daily totals (no customer)
+بيان تعبئة — اتسجّل من ملف	Packing statement — imported from file	Packing statement — imported from file
+الوزن	Weight	Gewicht
