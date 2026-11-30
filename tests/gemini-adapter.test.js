@@ -32,5 +32,11 @@ const ok = (r, t) => { r.writeHead(200, {'Content-Type': 'application/json'}); r
   assert.strictEqual(r5.text, 'Q'); assert(/free-1/.test(qs[0]) && /free-2/.test(qs[1]));
   await assert.rejects(G.generate({baseUrl: url(qsrv), model: 'free-1', apiKey: 'k', system: 's', user: 'u', fast: true}), e => e.code === 'quota');
   qsrv.close();
+  // 6) حد «في الدقيقة»: RetryInfo قصيرة (1 ث) ← بنستنى ونعيد ونعدّي. حد «في اليوم» ← من غير انتظار
+  let m = 0; const rl = await listen((q, r) => { q.resume(); q.on('end', () => { m++; if(m === 1){ r.writeHead(429, {'Content-Type': 'application/json'}); return r.end(JSON.stringify({error: {message: 'quota', status: 'RESOURCE_EXHAUSTED', details: [{'@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '1s'}]}})); } ok(r, 'RL'); }); });
+  const t6 = Date.now(); const r6 = await G.generate({baseUrl: url(rl), model: 'm', apiKey: 'k', system: 's', user: 'u'});
+  assert.strictEqual(r6.text, 'RL'); assert(Date.now() - t6 >= 1000 && m === 2); rl.close();
+  let dcount = 0; const dl = await listen((q, r) => { q.resume(); q.on('end', () => { dcount++; r.writeHead(429, {'Content-Type': 'application/json'}); r.end(JSON.stringify({error: {message: 'Quota exceeded for metric ...PerDay... limit: 0', status: 'RESOURCE_EXHAUSTED', details: [{'@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '5s'}]}})); }); });
+  await assert.rejects(G.generate({baseUrl: url(dl), model: 'm', apiKey: 'k', system: 's', user: 'u'}), e => e.code === 'quota'); assert.strictEqual(dcount, 1, 'حد يومي: من غير إعادة'); dl.close();
   console.log('gemini-adapter OK');
 })().catch(e => { console.error(e); process.exit(1); });

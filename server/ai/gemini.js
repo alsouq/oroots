@@ -41,6 +41,14 @@ async function generateOne(o){
       const c = e.cause && (e.cause.code || e.cause.message) ? ' [' + (e.cause.code || e.cause.message) + ']' : '';
       throw Object.assign(new Error((e.message || 'network') + c), {code: 'network'});
     }finally{ clearTimeout(timer); }
+    if(r.status === 429 && attempt < attempts - 1){
+      /* حد «في الدقيقة»: Google بتقول استنى كام ثانية (RetryInfo). لو قصيرة نستنى ونعيد؛ حد «في اليوم» ما نستناش */
+      let jj = null; try{ jj = JSON.parse(raw); }catch(e){}
+      const ri = jj && jj.error && (jj.error.details || []).find(d => /RetryInfo/.test(String(d['@type'] || '')));
+      const secs = ri && ri.retryDelay ? parseFloat(String(ri.retryDelay)) : NaN;
+      if(isFinite(secs) && secs > 0 && secs <= (o.maxQuotaWaitSec || 40) && !/PerDay/i.test(raw)){ await new Promise(res => setTimeout(res, Math.ceil(secs * 1000) + 300)); continue; }
+      break;
+    }
     if(r.status !== 503 && r.status !== 500) break;
     if(attempt < attempts - 1) await new Promise(res => setTimeout(res, (o.retryMs || 4000) * (attempt + 1)));
   }

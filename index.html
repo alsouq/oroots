@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-43xT6mvR0hEO799suueLh8IGZvtiJu2+fD2J0SOBucw=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3myA2QvTTU4J/fd7W6eEGPkQt2z5wXM6lAak+Z6gva4=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -3089,7 +3089,7 @@ var I18N_DICT = {}; var I18N_VER = "01d8375c16ce";
       clearInterval(tick); if(cancelled) return;
       if(btn) btn.disabled = false;
       if(!j || !j.ok){
-        var er = j && j.error, msg = er === 'no-vision' ? 'النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen2.5vl).' : er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : (AI_ERR[er] ? aiErrText(er) : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.'));
+        var er = j && j.error, msg = er === 'no-vision' ? 'النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen2.5vl).' : er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : (AI_ERR[er] ? aiErrText(er)+(er === 'quota' && j.detail ? ' ['+String(j.detail).slice(0, 260)+']' : '') : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.'));
         out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH(msg)+'</div>'; return;
       }
       var d = j.data||{}; invLabelApply(d);
@@ -3116,7 +3116,7 @@ var I18N_DICT = {}; var I18N_VER = "01d8375c16ce";
     firebase.__api('POST', '/ai/lookup', {name:name, activeIngredient:act, company:comp}, {timeoutMs:4*60*1000}).then(function(j){
       clearInterval(tick); if(cancelled) return; if(btn) btn.disabled = false;
       if(!j || !j.ok){
-        var er = j && j.error, msg = er === 'no-search' ? 'البحث في النت شغّال مع Gemini بس. من الإعدادات ← المحلّل الذكي ← «مزوّد تاني» حط عنوان Gemini (…/v1beta/openai) وموديل بيدعم البحث.' : (er === 'daily-limit' ? 'وصلت الحد اليومي للبحث.' : (AI_ERR[er] ? aiErrText(er) : 'تعذّر البحث'+(j && j.detail ? ': '+j.detail : '')));
+        var er = j && j.error, msg = er === 'no-search' ? 'البحث في النت شغّال مع Gemini بس. من الإعدادات ← المحلّل الذكي ← «مزوّد تاني» حط عنوان Gemini (…/v1beta/openai) وموديل بيدعم البحث.' : (er === 'daily-limit' ? 'وصلت الحد اليومي للبحث.' : (AI_ERR[er] ? aiErrText(er)+(er === 'quota' && j.detail ? ' ['+String(j.detail).slice(0, 260)+']' : '') : 'تعذّر البحث'+(j && j.detail ? ': '+j.detail : '')));
         out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH(msg)+'</div>'; return;
       }
       var d = j.data || {}, filled = [], mark = function(id, label, val){
