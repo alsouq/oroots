@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QL33RPVT5X1S8JtycQCeAzXH84wai2QPiXsSn+QHiew=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-scXDTuUPHX+Fuz/HjjFwj3/MnlxbRypPxTxhaGbCg5Q=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -3081,7 +3081,7 @@ var I18N_DICT = {}; var I18N_VER = "d9719c9aa2d2";
   function invReadLabel(files){
     var out = document.getElementById('inv-label-out'), btn = document.getElementById('inv-label-btn');
     if(!out) return; out.innerHTML = '<div class="hint">بقرا الملصق… (ممكن ياخد من ثواني لدقيقة)</div>'; if(btn) btn.disabled = true;
-    Promise.all(files.map(invFileToDataUrl)).then(function(imgs){ return firebase.__api('POST', '/ai/label', {images:imgs}); }).then(function(j){
+    Promise.all(files.map(invFileToDataUrl)).then(function(imgs){ return firebase.__api('POST', '/ai/label', {images:imgs}, {timeoutMs:6*60*1000}); }).then(function(j){
       if(btn) btn.disabled = false;
       if(!j || !j.ok){
         var er = j && j.error, msg = er === 'no-vision' ? 'النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen2.5vl).' : er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.');
@@ -17639,7 +17639,7 @@ var I18N_DICT = {}; var I18N_VER = "d9719c9aa2d2";
     });
     $all('.ai-test', box).forEach(function(b){ b.addEventListener('click', function(){
       var id = b.getAttribute('data-p'); aiSetMsg[id] = '⏳ بيختبر…'; var out = box.querySelector('.ai-test-out[data-p="'+id+'"]'); if(out) out.textContent = aiSetMsg[id];
-      firebase.__api('POST', '/ai/test', {provider:id}).then(function(r){
+      firebase.__api('POST', '/ai/test', {provider:id}, {timeoutMs:6*60*1000}).then(function(r){
         aiSetMsg[id] = r.ok ? '✅ شغّال ('+(r.model || '')+' — '+aiDur(r.ms)+')' : '⛔ '+aiErrText(r.error, r.detail)+(r.detail && AI_ERR[r.error] ? ' ['+String(r.detail).slice(0, 220)+']' : '');   /* رد المزوّد الأصلي بيظهر بين قوسين عشان نعرف السبب الحقيقي */
       }, function(e){ aiSetMsg[id] = '⛔ '+aiErrText(e && e.code, e && e.message); }).then(function(){ var o2 = box.querySelector('.ai-test-out[data-p="'+id+'"]'); if(o2) o2.textContent = aiSetMsg[id]; });
     }); });

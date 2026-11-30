@@ -10,10 +10,11 @@
   function err(code, msg){ var e = new Error(msg || code); e.code = code; return e; }
   var net = {ok: true};
   function netState(ok){ if(net.ok !== ok){ net.ok = ok; syncEvent(); } }
-  function call(method, url, body){
+  function call(method, url, body, opts){
     var h = {'Content-Type': 'application/json'}, t = token(); if(t) h.Authorization = 'Bearer ' + t;
     // شبكة ضعيفة أو واي فاي من غير نت: من غير مهلة الطلب ممكن يفضل معلّق دقايق — بعد 20 ثانية بنعتبره «مفيش نت»
-    var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 20000) : null;
+    var long = opts && opts.timeoutMs > 0;   // نداءات بطبيعتها بطيئة (قراءة ملصق بالذكاء الصناعي، اختبار مزوّد): مهلة أطول وما تعتبرش «مفيش نت»
+    var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, long ? opts.timeoutMs : 20000) : null;
     return fetch(API + url, {method: method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctl ? ctl.signal : undefined}).then(function(r){
       clearTimeout(tm); netState(true);
       return r.json().catch(function(){ return {}; }).then(function(j){
@@ -22,7 +23,7 @@
         if(code === 'permission-denied' || code === 'unauthenticated' || code === 'not-found' || code === 'aborted') throw err(code, j.message);
         throw err(code, j.message || code);
       });
-    }, function(){ clearTimeout(tm); netState(false); throw err(url.indexOf('/auth/') === 0 ? 'auth/network-request-failed' : 'unavailable', 'network'); });
+    }, function(){ clearTimeout(tm); if(long) throw err('timeout', 'timeout'); netState(false); throw err(url.indexOf('/auth/') === 0 ? 'auth/network-request-failed' : 'unavailable', 'network'); });
   }
   function genId(){ var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = '', b = new Uint8Array(20); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function(x, i){ b[i] = Math.random()*256; }); for(var i = 0; i < 20; i++) s += a[b[i] % a.length]; return s; }
 
@@ -463,7 +464,7 @@
   function makeApp(name){ return {name: name, auth: function(){ return makeAuth(name !== '[DEFAULT]'); }, firestore: function(){ return db; }, messaging: function(){ return messagingObj; }}; }
   var firebase = {
     __local: true,   // التطبيق بيعرف منها إنه شغّال على السيرفر المحلي
-    __api: function(method, url, body){ return call(method, url, body); },   // نداءات السيرفر المحلي المباشرة (زي المحلّل الذكي)
+    __api: function(method, url, body, opts){ return call(method, url, body, opts); },   // نداءات السيرفر المحلي المباشرة (زي المحلّل الذكي)
     /* إضافة/تعديل عناصر في قايمة جوه مستند والنت مقطوع: بتتحفظ «دمج» وبتتبعت لما النت يرجع */
     __queueMerge: function(m){ return OFF.ready.then(function(){ return OFF.enqueue({t: 'm', m: m}); }); },
     __syncStatus: function(){ return {online: net.ok && navigator.onLine !== false, pending: OFF.pending(), sending: OFF.isFlushing()}; },
