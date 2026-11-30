@@ -26,5 +26,11 @@ const ok = (r, t) => { r.writeHead(200, {'Content-Type': 'application/json'}); r
   const r4 = await G.generate({baseUrl: url(fb), model: 'busy-1, good-2', apiKey: 'k', system: 's', user: 'u', fast: true});
   assert.strictEqual(r4.text, 'FB'); assert(/busy-1/.test(seen[0]) && /good-2/.test(seen[1]));
   fb.close();
+  // 5) حد الاستخدام (429 quota): بنجرّب الموديل اللي بعده، ولو الكل quota الرسالة code=quota
+  const qs = []; const qsrv = await listen((q, r) => { qs.push(q.url); q.resume(); q.on('end', () => /free-1/.test(q.url) ? (r.writeHead(429, {'Content-Type': 'application/json'}), r.end(JSON.stringify({error: {message: 'You exceeded your current quota, please check your plan and billing details.', status: 'RESOURCE_EXHAUSTED'}}))) : ok(r, 'Q')); });
+  const r5 = await G.generate({baseUrl: url(qsrv), model: 'free-1, free-2', apiKey: 'k', system: 's', user: 'u', fast: true});
+  assert.strictEqual(r5.text, 'Q'); assert(/free-1/.test(qs[0]) && /free-2/.test(qs[1]));
+  await assert.rejects(G.generate({baseUrl: url(qsrv), model: 'free-1', apiKey: 'k', system: 's', user: 'u', fast: true}), e => e.code === 'quota');
+  qsrv.close();
   console.log('gemini-adapter OK');
 })().catch(e => { console.error(e); process.exit(1); });

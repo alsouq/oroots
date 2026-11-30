@@ -11,7 +11,7 @@ async function generate(o){
     try{ return await generateOne(Object.assign({}, o, {model: models[i]})); }
     catch(e){
       last = e;
-      if(!(e.code === 'overloaded' || e.code === 'model') || i === models.length - 1) throw e;
+      if(!(e.code === 'overloaded' || e.code === 'model' || e.code === 'quota' || e.code === 'rate') || i === models.length - 1) throw e;
     }
   }
   throw last || Object.assign(new Error('model'), {code: 'model'});
@@ -45,7 +45,7 @@ async function generateOne(o){
   try{ j = JSON.parse(raw); }catch(e){}
   if(!r.ok){
     const m = (j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status);
-    const code = (r.status === 401 || r.status === 403) ? 'auth' : r.status === 429 ? 'rate' : (r.status === 503 || r.status === 500) ? 'overloaded' : r.status === 404 ? 'model' : r.status === 400 ? ('API_KEY_INVALID' === (j && j.error && j.error.details && j.error.details[0] && j.error.details[0].reason) ? 'auth' : 'bad-request') : 'http';
+    const code = (r.status === 401 || r.status === 403) ? 'auth' : r.status === 429 ? (/quota|RESOURCE_EXHAUSTED|billing/i.test(String(m) + String(j && j.error && j.error.status || '')) ? 'quota' : 'rate') : (r.status === 503 || r.status === 500) ? 'overloaded' : r.status === 404 ? 'model' : r.status === 400 ? ('API_KEY_INVALID' === (j && j.error && j.error.details && j.error.details[0] && j.error.details[0].reason) ? 'auth' : 'bad-request') : 'http';
     throw Object.assign(new Error(String(m).slice(0, 300)), {code, status: r.status});
   }
   const c = j && j.candidates && j.candidates[0];

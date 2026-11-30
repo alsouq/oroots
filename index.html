@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jxZV4OyyZeP3YeLeGpzamXPK2KBYyiXTQPfR72lhwZI=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LD2zps3DBmQRobJaG8nfu4fp+MTtWacbljbanTq3R/E=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "c5ca8e3735fb";
+var I18N_DICT = {}; var I18N_VER = "ff2f4c35209e";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -3089,7 +3089,7 @@ var I18N_DICT = {}; var I18N_VER = "c5ca8e3735fb";
       clearInterval(tick); if(cancelled) return;
       if(btn) btn.disabled = false;
       if(!j || !j.ok){
-        var er = j && j.error, msg = er === 'no-vision' ? 'النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen2.5vl).' : er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.');
+        var er = j && j.error, msg = er === 'no-vision' ? 'النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen2.5vl).' : er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : (AI_ERR[er] ? aiErrText(er) : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.'));
         out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH(msg)+'</div>'; return;
       }
       var d = j.data||{}; invLabelApply(d);
@@ -17130,7 +17130,7 @@ var I18N_DICT = {}; var I18N_VER = "c5ca8e3735fb";
   var AI_PROV = {local:'محلي (على كمبيوتر المزرعة)', claude:'Claude', chatgpt:'ChatGPT', custom:'مزوّد تاني'};
   var AI_ERR = {
     'not-ready':'المزوّد ده مش متظبط — ظبطه من الإعدادات ← المحلّل الذكي', 'daily-limit':'وصلت للحد اليومي للتحليلات — زوّده من الإعدادات لو محتاج',
-    'overloaded':'الموديل عند المزوّد عليه ضغط دلوقتي (مؤقت) — جرّب تاني بعد دقيقة', 'busy':'فيه تحليلين شغّالين دلوقتي — استنى لما يخلصوا', 'auth':'مفتاح المزوّد غلط أو منتهي', 'rate':'المزوّد رافض مؤقتًا (كتر الطلبات أو الرصيد خلص) — جرّب بعدين',
+    'quota':'وصلت حد الاستخدام المجاني للموديل ده عند Google (أو الموديل مش متاح مجانًا). جرّب موديل تاني (مثلاً gemini-flash-lite-latest) أو استنى شوية', 'overloaded':'الموديل عند المزوّد عليه ضغط دلوقتي (مؤقت) — جرّب تاني بعد دقيقة', 'busy':'فيه تحليلين شغّالين دلوقتي — استنى لما يخلصوا', 'auth':'مفتاح المزوّد غلط أو منتهي', 'rate':'المزوّد رافض مؤقتًا (كتر الطلبات أو الرصيد خلص) — جرّب بعدين',
     'model':'اسم الموديل مش موجود عند المزوّد (أو مش متحمّل على الجهاز للمحلي)', 'network':'مش قادر أوصل للمزوّد — للمحلي اتأكد إن برنامج Ollama شغّال على الكمبيوتر',
     'timeout':'التحليل خد وقت أطول من اللازم واتلغى', 'refusal':'النموذج رفض الطلب', 'interrupted':'السيرفر وقف أثناء التحليل — شغّله تاني',
     'empty':'النموذج رجّع رد فاضي', 'sdk-missing':'مكتبة Claude مش موجودة جنب السيرفر', 'permission-denied':'مفيش صلاحية'
