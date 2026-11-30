@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LD2zps3DBmQRobJaG8nfu4fp+MTtWacbljbanTq3R/E=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ME2fJkpE+p25ZfzTbm9lTsfDkbB1x9Bk7RvqDNko1co=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "ff2f4c35209e";
+var I18N_DICT = {}; var I18N_VER = "b20113c0815d";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -3093,9 +3093,12 @@ var I18N_DICT = {}; var I18N_VER = "ff2f4c35209e";
         out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH(msg)+'</div>'; return;
       }
       var d = j.data||{}; invLabelApply(d);
-      var unclear = (d.confidence && d.confidence.unclear) || [], lv = d.confidence && d.confidence.overall;
+      var LBL_AR = {name:'الاسم', nameAr:'الاسم العربي', activeIngredients:'المادة الفعالة', company:'الشركة', racGroup:'مجموعة المقاومة', registrationNo:'رقم التسجيل', packSize:'حجم العبوة', uses:'الآفات والجرعة', phi:'PHI', rei:'REI', maxApplications:'أقصى عدد معاملات', beeWarning:'تحذير النحل', productionDate:'تاريخ الإنتاج', batchNo:'رقم التشغيلة', shelfLifeMonths:'مدة الصلاحية', storage:'التخزين', formulation:'نوع التركيبة', type:'نوع المبيد'};
+      var unclear = ((d.confidence && d.confidence.unclear) || []).map(function(k){ return LBL_AR[k] || k; }), lv = d.confidence && d.confidence.overall;
+      var lack = []; if(!(d.uses||[]).length) lack.push('الآفات والجرعة'); if(!(d.phi||[]).length) lack.push('PHI'); if(!(d.rei||[]).length) lack.push('REI');
       out.innerHTML = '<div class="hint" style="margin:8px 0;padding:8px 10px;border:1px solid var(--tank);border-radius:8px;"><strong>اتقرا من الصور بالذكاء الصناعي'+(lv ? ' (ثقة '+(lv==='high'?'عالية':lv==='medium'?'متوسطة':'منخفضة')+')' : '')+'.</strong> راجع كل خانة مع الملصق قبل الحفظ — اللي مش واضح في الصورة فضل فاضي.'+
         (unclear.length ? '<br>مش واضح: '+escH(unclear.join('، ')) : '')+
+        (lack.length ? '<br><strong>ماقدرتش ألاقي: '+escH(lack.join('، '))+'.</strong> دي غالبًا على ضهر الملصق — لو ما كانتش ضمن الصور، صوّر ضهر الملصق (الاستعمال والـ PHI والـ REI) وجرّب تاني بكل الصور مع بعض.' : '')+
         ((d.phi||[]).length ? '<br>PHI على الملصق: '+escH(d.phi.map(function(x){ return (x.crops||[]).join('، ')+' = '+x.days+' يوم'; }).join(' — ')) : '')+
         (d.beeWarning ? '<br>تحذير النحل: '+escH(d.beeWarning) : '')+'</div>';
     }).catch(function(e){ clearInterval(tick); if(cancelled) return; if(btn) btn.disabled = false; out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH('تعذّر: '+aiErrText(e && e.code, e && e.message))+'</div>'; });

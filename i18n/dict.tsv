@@ -5687,3 +5687,17 @@ PHI على الملصق: {}	PHI on the label: {0}	PHI on the label: {0}
 اتلغت القراءة.	Reading cancelled.	Reading cancelled.
 لو المزوّد محلي (Ollama) ممكن ياخد لحد # دقايق. الأسرع: Gemini أو Claude (الإعدادات ← المحلّل الذكي ← مزوّد قراءة الملصقات).	If the provider is local (Ollama) it can take up to # minutes. Faster: Gemini or Claude (Settings → AI analyst → label-reading provider).	If the provider is local (Ollama) it can take up to # minutes. Faster: Gemini or Claude (Settings → AI analyst → label-reading provider).
 وصلت حد الاستخدام المجاني للموديل ده عند Google (أو الموديل مش متاح مجانًا). جرّب موديل تاني (مثلاً gemini-flash-lite-latest) أو استنى شوية	You reached the free usage limit of this model at Google (or the model is not available for free). Try another model (e.g. gemini-flash-lite-latest) or wait a bit	You reached the free usage limit of this model at Google (or the model is not available for free). Try another model (e.g. gemini-flash-lite-latest) or wait a bit
+الاسم العربي	Arabic name	Arabic name
+حجم العبوة	Pack size	Pack size
+الآفات والجرعة	Pests and dose	Pests and dose
+أقصى عدد معاملات	Max applications	Max applications
+تاريخ الإنتاج	Production date	Production date
+رقم التشغيلة	Batch no.	Batch no.
+مدة الصلاحية	Shelf life	Shelf life
+نوع التركيبة	Formulation	Formulation
+نوع المبيد	Pesticide type	Pesticide type
+التخزين	Storage	Storage
+ماقدرتش ألاقي: {}.	Could not find: {0}.	Could not find: {0}.
+ دي غالبًا على ضهر الملصق — لو ما كانتش ضمن الصور، صوّر ضهر الملصق (الاستعمال والـ PHI والـ REI) وجرّب تاني بكل الصور مع بعض.	 These are usually on the back of the label — if they were not among the photos, photograph the back (usage, PHI, REI) and try again with all photos together.	 These are usually on the back of the label — if they were not among the photos, photograph the back (usage, PHI, REI) and try again with all photos together.
+مجموعة المقاومة	Resistance group	Resistenzgruppe
+تحذير النحل	Bee warning	Bienenwarnung

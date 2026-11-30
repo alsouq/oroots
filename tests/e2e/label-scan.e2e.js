@@ -95,6 +95,7 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     T.ok(/السبانخ 7 يوم/.test(note), 'ملاحظة PHI لكل محصول (السبانخ 7)', note);
     const out = await a.$eval('#inv-label-out', e => e.innerText + '||' + e.innerHTML.slice(0, 120));
     T.ok(/راجع كل خانة/.test(out) && /مش واضح/.test(out), 'تنبيه المراجعة + الحقول الغير واضحة', out);
+    T.ok(!/registrationNo|activeIngredients/.test(out), 'أسماء الحقول الغير واضحة بالعربي مش بالإنجليزي', out);
     await a.click('#inventory-form button[type="submit"]'); await sleep(1200);
     const saved = ((await S.api('boss@farm.com', '/api/db/query', {coll: 'inventory'})).j.docs || []).map(d => d.data);
     const it = saved.find(x => /Proxy/.test(x.name || ''));
