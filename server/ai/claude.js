@@ -25,7 +25,9 @@ async function generate(o){
       fallbacks: 'default',
       output_config: {effort: o.effort || 'high'},
       system: o.system,
-      messages: [{role: 'user', content: o.user}]
+      messages: [{role: 'user', content: (o.images && o.images.length)
+        ? o.images.map(im => ({type: 'image', source: {type: 'base64', media_type: im.mime, data: im.b64}})).concat([{type: 'text', text: o.user}])
+        : o.user}]
     });
     msg = await stream.finalMessage();
   }catch(e){

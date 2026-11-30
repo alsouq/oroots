@@ -14,7 +14,9 @@ async function generate(o){
   try{
     r = await fetch(url, {method: 'POST', headers, signal: ctl.signal, body: JSON.stringify({
       model: o.model, stream: false,
-      messages: [{role: 'system', content: o.system}, {role: 'user', content: o.user}]
+      messages: [{role: 'system', content: o.system}, {role: 'user', content: (o.images && o.images.length)
+        ? [{type: 'text', text: o.user}].concat(o.images.map(im => ({type: 'image_url', image_url: {url: 'data:' + im.mime + ';base64,' + im.b64}})))   // قراءة صور (ملصق مبيد مثلاً)
+        : o.user}]
     })});
     raw = await r.text();
   }catch(e){

@@ -51,4 +51,30 @@ function build(o){
   const user = L.data + '\n' + JSON.stringify(o.snapshot) + (o.question ? '\n\n' + L.question + ' ' + String(o.question).slice(0, 2000) : '');
   return {system, user};
 }
-module.exports = {build, KINDS: Object.keys(AR.kinds)};
+/* قراءة ملصق مبيد من صور: نقل حرفي لللي مكتوب بس — ممنوع أي تخمين أو معلومة من خارج الصورة */
+const LABEL = {
+  system: 'You read pesticide product labels from photos and transcribe ONLY what is printed on the label. Never guess, never use outside knowledge, never convert or infer values. If a field is not clearly visible, use null. Arabic-Indic digits (٠-٩) must be converted to normal digits. Output a single JSON object and nothing else (no markdown, no commentary).',
+  user: `Read all the label photos (they are different sides of the same product). Return JSON with exactly these keys:
+{
+ "name": product trade name as printed (prefer the Latin name if both exist, e.g. "Proxy Ace 31% DC") or null,
+ "nameAr": Arabic trade name or null,
+ "formulation": e.g. "DC","EC","SC" or null,
+ "type": "insecticide" | "fungicide" | "herbicide" | "acaricide" | "nematicide" | "other" | null,
+ "activeIngredients": [{"name": string, "concentration": string like "18.6% w/v"}],
+ "company": the local formulating/marketing company or the brand on the label, or null,
+ "racGroup": IRAC/FRAC/HRAC group code(s) printed (e.g. "4A + 7C") or null,
+ "registrationNo": local registration number or null,
+ "packSize": e.g. "500 cm3" or null,
+ "productionDate": as printed or null, "batchNo": as printed or null, "shelfLifeMonths": number or null,
+ "uses": [{"crops": [crop names], "target": pest/disease name, "dose": string exactly as printed (e.g. "50 cm3/100 L water"), "notes": string or null}],
+ "phi": [{"crops": [crop names], "days": number}],
+ "rei": [{"crops": [crop names], "hours": number}],
+ "maxApplications": number or null,
+ "beeWarning": the exact bee/pollinator/beneficial-insect sentence printed on the label, or null,
+ "otherWarnings": [short strings of important printed precautions],
+ "storage": short string or null,
+ "confidence": {"overall": "high"|"medium"|"low", "unclear": [names of fields that were hard to read]}
+}
+Rules: copy numbers exactly as printed; do not invent PHI, REI, doses or crops. Keep crop and pest names in Arabic if the label is Arabic.`
+};
+module.exports = {LABEL, build, KINDS: Object.keys(AR.kinds)};

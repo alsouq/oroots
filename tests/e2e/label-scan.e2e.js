@@ -1,0 +1,55 @@
+/* صوّر الملصق: الصور بتروح للسيرفر (مزوّد وهمي بواجهة OpenAI) ← JSON بالبيانات المكتوبة ← الفورم بيتملا (PHI/REI/النحل/الشركة...) وانت بتراجع وتحفظ.
+   البيانات الوهمية مأخوذة من ملصق حقيقي (Proxy Ace 31% DC — ستاركيم). */
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const {run, baseSeed} = require('./lib');
+const LABEL = {name: 'Proxy Ace 31% DC', nameAr: 'بروكسي اسي 31% مركز قابل للانتشار في الماء', formulation: 'DC', type: 'insecticide',
+  activeIngredients: [{name: 'اسيتامبريد (acetamiprid)', concentration: '18.6% (وزن/حجم)'}, {name: 'بيريبروكسيفين (pyriproxyfen)', concentration: '12.4% (وزن/حجم)'}],
+  company: 'ستاركيم (Starchem)', racGroup: '4A + 7C', registrationNo: '5517', packSize: '500 سم3', productionDate: '06/2026', batchNo: 'XN030626/E', shelfLifeMonths: 36,
+  uses: [{crops: ['الطماطم'], target: 'الذبابة البيضاء', dose: '50 سم3/100 لتر ماء', notes: null}, {crops: ['البطاطا'], target: 'الذبابة البيضاء', dose: '50 سم3/100 لتر ماء', notes: null},
+    {crops: ['البامية'], target: 'الجاسيد', dose: '50 سم3/100 لتر ماء', notes: null}, {crops: ['السبانخ'], target: 'المن', dose: '50 سم3/100 لتر ماء', notes: null}],
+  phi: [{crops: ['الطماطم', 'البطاطا', 'البامية'], days: 10}, {crops: ['السبانخ'], days: 7}], rei: [{crops: ['الطماطم', 'البطاطا', 'البامية', 'السبانخ'], hours: 12}], maxApplications: null,
+  beeWarning: 'يجب مراعاة تجنب رش المبيد خلال فترة نشاط النحل أثناء فترة التزهير', otherWarnings: ['مادة سامة'], storage: 'لا يزيد عن 35 م°', confidence: {overall: 'high', unclear: ['أقصى عدد معاملات']}};
+
+run('المخزن: صوّر الملصق', async ({T, startServer, openPage, login, tab, sleep}) => {
+  const got = [];
+  const fake = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => {
+    got.push(JSON.parse(b || '{}'));
+    res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({model: 'fake-vision', choices: [{message: {content: '```json\n' + JSON.stringify(LABEL) + '\n```'}, finish_reason: 'stop'}]}));
+  }); });
+  await new Promise(r => fake.listen(0, '127.0.0.1', r));
+  const S = await startServer(baseSeed({}));
+  try{
+    const A = await openPage(S, {viewport: {width: 1100, height: 1000}}); await login(A.p, S, 'boss@farm.com'); const a = A.p;
+    await a.evaluate((u) => firebase.__api('POST', '/ai/config', {providers: {local: {baseUrl: u, model: 'fake-vision'}}}), 'http://127.0.0.1:' + fake.address().port + '/v1');
+    const png = await a.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#ddc'; x.fillRect(0, 0, 600, 400); x.fillStyle = '#000'; x.fillText('label', 20, 40); return c.toDataURL('image/png'); });
+    const f = path.join(os.tmpdir(), 'oroots-label-test.png'); fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64'));
+    await tab(a, 'inventory'); await sleep(800);
+    await a.evaluate(() => document.getElementById('btn-new-inventory').click()); await sleep(500);
+    await a.setInputFiles('#inv-label-file', [f]); await sleep(2500);
+    const v = id => a.$eval('#' + id, e => e.value);
+    T.eq(got.length, 1, 'طلب واحد للمزوّد');
+    const parts = got[0].messages[1].content;
+    T.ok(Array.isArray(parts) && parts.some(p => p.type === 'image_url' && /^data:image\/jpeg;base64,/.test(p.image_url.url)), 'الصورة اتبعتت للمزوّد (base64)');
+    T.eq(await v('inv-type'), 'pesticide', 'النوع مبيد');
+    T.ok(/Proxy Ace/.test(await v('inv-name')) && /بروكسي/.test(await v('inv-name')), 'الاسم', await v('inv-name'));
+    T.ok(/acetamiprid 18\.6|18\.6/.test(await v('inv-active')) && /pyriproxyfen/.test(await v('inv-active')), 'المادة الفعالة بتركيزها', await v('inv-active'));
+    T.eq(await v('inv-company'), 'ستاركيم (Starchem)', 'الشركة');
+    T.eq(await v('inv-rac'), '4A + 7C', 'مجموعة المقاومة');
+    T.eq(await v('inv-regno'), '5517', 'رقم التسجيل');
+    T.ok(/الذبابة البيضاء/.test(await v('inv-targets')) && /الجاسيد/.test(await v('inv-targets')) && /المن/.test(await v('inv-targets')), 'الآفات المستهدفة', await v('inv-targets'));
+    T.eq(await v('inv-dose'), '50 سم3/100 لتر ماء', 'الجرعة زي ما هي مكتوبة');
+    T.eq(await v('inv-phi'), '10', 'PHI = الأطول (10 أيام) للأمان');
+    T.eq(await v('inv-rei'), '12', 'REI 12 ساعة');
+    T.eq(await v('inv-maxapps'), '', 'أقصى عدد معاملات فاضي (مش مكتوب على الملصق)');
+    T.eq(await v('inv-bee'), 'toxic', 'تحذير النحل ← سام');
+    const note = await v('inv-note');
+    T.ok(/السبانخ 7 يوم/.test(note), 'ملاحظة PHI لكل محصول (السبانخ 7)', note);
+    const out = await a.$eval('#inv-label-out', e => e.innerText + '||' + e.innerHTML.slice(0, 120));
+    T.ok(/راجع كل خانة/.test(out) && /مش واضح/.test(out), 'تنبيه المراجعة + الحقول الغير واضحة', out);
+    await a.click('#inventory-form button[type="submit"]'); await sleep(1200);
+    const saved = ((await S.api('boss@farm.com', '/api/db/query', {coll: 'inventory'})).j.docs || []).map(d => d.data);
+    const it = saved.find(x => /Proxy/.test(x.name || ''));
+    T.ok(it && it.phiDays === 10 && it.reiHours === 12 && it.beeRisk === 'toxic' && it.company && it.racGroup === '4A + 7C', 'اتحفظ بالحقول الجديدة', it);
+    T.eq(A.errs, [], 'مفيش أخطاء في الصفحة');
+  } finally { fake.close(); }
+});

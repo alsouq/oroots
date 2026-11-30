@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2W1NVXGRrT4SMrwUJesvA11j8yKxOUpgPXv6bBuRA00=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1CQ5Lzb5QYAwklKxWrNGMXTcfmFyUoqhCjx2PmrlhbU=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "3101ff6e8f48";
+var I18N_DICT = {}; var I18N_VER = "937ae7b4e991";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -3053,6 +3053,48 @@ var I18N_DICT = {}; var I18N_VER = "3101ff6e8f48";
   function persistLocalInventory(){
     try{ localStorage.setItem('oroots_local_inventory', JSON.stringify(inventoryItems)); }catch(e){}
   }
+  /* ===== قراءة ملصق المبيد من صور (بالذكاء الصناعي على السيرفر) — بتملا الفورم وانت بتراجع وتحفظ ===== */
+  function invFileToDataUrl(file){
+    return compressImageToBlob(file, 1800, 0.85).then(function(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsDataURL(blob); }); });
+  }
+  function invLabelApply(d){
+    var set = function(id, v){ var el = document.getElementById(id); if(el && v !== null && v !== undefined && String(v) !== '') el.value = v; };
+    var maxOf = function(arr, k){ var m = null; (arr||[]).forEach(function(x){ var n = parseFloat(x && x[k]); if(isFinite(n) && (m === null || n > m)) m = n; }); return m; };
+    var crops = function(a){ return (a||[]).filter(Boolean).join('، '); };
+    var typ = document.getElementById('inv-type'); if(typ && typ.value !== 'pesticide'){ typ.value = 'pesticide'; typ.dispatchEvent(new Event('change')); }
+    var nm = [d.name, d.nameAr].filter(Boolean); set('inv-name', nm.length > 1 ? nm[0]+' — '+nm[1] : (nm[0]||''));
+    set('inv-active', (d.activeIngredients||[]).map(function(a){ return a && a.name ? (a.name + (a.concentration ? ' '+a.concentration : '')) : ''; }).filter(Boolean).join(' + '));
+    set('inv-company', d.company); set('inv-rac', d.racGroup); set('inv-regno', d.registrationNo);
+    set('inv-targets', (d.uses||[]).map(function(u){ return u && u.target ? (u.target + (u.crops && u.crops.length ? ' ('+crops(u.crops)+')' : '')) : ''; }).filter(Boolean).join('، '));
+    var doses = []; (d.uses||[]).forEach(function(u){ if(u && u.dose && doses.indexOf(u.dose) < 0) doses.push(u.dose); }); set('inv-dose', doses.join(' | '));
+    var phi = maxOf(d.phi, 'days'); if(phi !== null) set('inv-phi', phi);
+    var rei = maxOf(d.rei, 'hours'); if(rei !== null) set('inv-rei', rei);
+    if(d.maxApplications != null) set('inv-maxapps', d.maxApplications);
+    if(d.beeWarning){ var bee = document.getElementById('inv-bee'); if(bee) bee.value = 'toxic'; }
+    var notes = [];
+    if((d.phi||[]).length > 1 || ((d.phi||[]).length === 1 && (d.phi[0].crops||[]).length)) notes.push('PHI: '+d.phi.map(function(x){ return crops(x.crops)+' '+x.days+' يوم'; }).join('، '));
+    if(d.beeWarning) notes.push('النحل: '+d.beeWarning);
+    if(d.packSize) notes.push('العبوة: '+d.packSize);
+    if(d.storage) notes.push('التخزين: '+d.storage);
+    var noteEl = document.getElementById('inv-note'); if(noteEl && notes.length) noteEl.value = notes.join(' — ').slice(0, 200);
+  }
+  function invReadLabel(files){
+    var out = document.getElementById('inv-label-out'), btn = document.getElementById('inv-label-btn');
+    if(!out) return; out.innerHTML = '<div class="hint">بقرا الملصق… (ممكن ياخد من ثواني لدقيقة)</div>'; if(btn) btn.disabled = true;
+    Promise.all(files.map(invFileToDataUrl)).then(function(imgs){ return firebase.__api('POST', '/ai/label', {images:imgs}); }).then(function(j){
+      if(btn) btn.disabled = false;
+      if(!j || !j.ok){
+        var er = j && j.error, msg = er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.');
+        out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH(msg)+'</div>'; return;
+      }
+      var d = j.data||{}; invLabelApply(d);
+      var unclear = (d.confidence && d.confidence.unclear) || [], lv = d.confidence && d.confidence.overall;
+      out.innerHTML = '<div class="hint" style="margin:8px 0;padding:8px 10px;border:1px solid var(--tank);border-radius:8px;"><strong>اتقرا من الصور بالذكاء الصناعي'+(lv ? ' (ثقة '+(lv==='high'?'عالية':lv==='medium'?'متوسطة':'منخفضة')+')' : '')+'.</strong> راجع كل خانة مع الملصق قبل الحفظ — اللي مش واضح في الصورة فضل فاضي.'+
+        (unclear.length ? '<br>مش واضح: '+escH(unclear.join('، ')) : '')+
+        ((d.phi||[]).length ? '<br>PHI على الملصق: '+escH(d.phi.map(function(x){ return (x.crops||[]).join('، ')+' = '+x.days+' يوم'; }).join(' — ')) : '')+
+        (d.beeWarning ? '<br>تحذير النحل: '+escH(d.beeWarning) : '')+'</div>';
+    }).catch(function(e){ if(btn) btn.disabled = false; out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH('تعذّر: '+(e && e.message || ''))+'</div>'; });
+  }
   function saveInventoryItemRaw(item){
     if(db) return db.collection('inventory').doc(item.id).set(item);
     var idx = inventoryItems.findIndex(function(x){ return x.id===item.id; });
@@ -3086,10 +3128,14 @@ var I18N_DICT = {}; var I18N_VER = "3101ff6e8f48";
     var stages = existing ? (existing.stages||[]) : [];
     holder.innerHTML =
       '<form class="entry-form" id="inventory-form">'+
+        (canEdit('inventory') ? '<div class="inv-label-box" style="margin:0 0 10px;"><button type="button" class="btn btn-ghost btn-sm" id="inv-label-btn">📷 صوّر الملصق وانا أملا البيانات</button> <input type="file" id="inv-label-file" accept="image/*" multiple hidden> <span class="hint" style="margin:0;">صوّر وش الملصق وضهره (لحد 4 صور). البيانات بتتقرا بالذكاء الصناعي وانت بتراجعها قبل الحفظ.</span><div id="inv-label-out"></div></div>' : '')+
         '<div class="form-grid">'+
           '<div class="field-sm"><label>النوع</label><select id="inv-type"><option value="fertilizer"'+(type==='fertilizer'?' selected':'')+'>سماد</option><option value="pesticide"'+(type==='pesticide'?' selected':'')+'>مبيد</option></select></div>'+
           '<div class="field-sm"><label>الاسم التجاري</label><input type="text" id="inv-name" maxlength="150" required value="'+(existing?existing.name:'')+'"></div>'+
           '<div class="field-sm"><label>المادة الفعالة</label><input type="text" id="inv-active" maxlength="150" value="'+(existing?(existing.activeIngredient||''):'')+'"></div>'+
+          '<div class="field-sm inv-pest-only" style="'+(type==='pesticide'?'':'display:none;')+'"><label>الشركة</label><input type="text" id="inv-company" maxlength="120" value="'+escH(existing&&existing.company||'')+'"></div>'+
+          '<div class="field-sm inv-pest-only" style="'+(type==='pesticide'?'':'display:none;')+'"><label>مجموعة المقاومة (IRAC/FRAC)</label><input type="text" id="inv-rac" class="ltr" maxlength="40" placeholder="مثال: 4A + 7C" value="'+escH(existing&&existing.racGroup||'')+'"></div>'+
+          '<div class="field-sm inv-pest-only" style="'+(type==='pesticide'?'':'display:none;')+'"><label>رقم التسجيل</label><input type="text" id="inv-regno" class="ltr" maxlength="40" value="'+escH(existing&&existing.regNo||'')+'"></div>'+
           '<div class="field-sm"><label>يترش/يُستخدم لعلاج (مرض أو حشرة)</label><input type="text" id="inv-targets" maxlength="200" placeholder="مثال: البياض الدقيقي، المن" value="'+(existing?(existing.targets||''):'')+'"></div>'+
           '<div class="field-sm"><label>جرعة الاستخدام الموصى بها</label><input type="text" id="inv-dose" maxlength="80" placeholder="مثال: 2 مل/لتر" value="'+(existing?(existing.dose||''):'')+'"></div>'+
           '<div class="field-sm"><label>امتى يُستخدم (اختياري)</label><input type="text" id="inv-timing" maxlength="150" placeholder="مثال: صباحًا بعيد عن الإزهار" value="'+(existing?(existing.timing||''):'')+'"></div>'+
@@ -3115,6 +3161,11 @@ var I18N_DICT = {}; var I18N_VER = "3101ff6e8f48";
       $all('.inv-pest-only').forEach(function(el){ el.style.display = this.value==='pesticide' ? '' : 'none'; }, this);
     });
     $('#inv-cancel-btn').addEventListener('click', function(){ holder.innerHTML=''; });
+    var lbBtn = $('#inv-label-btn'), lbFile = $('#inv-label-file');
+    if(lbBtn && lbFile){
+      lbBtn.addEventListener('click', function(){ lbFile.click(); });
+      lbFile.addEventListener('change', function(){ var fs = Array.prototype.slice.call(lbFile.files||[], 0, 4); lbFile.value = ''; if(fs.length) invReadLabel(fs); });
+    }
     $('#inventory-form').addEventListener('submit', function(ev){
       ev.preventDefault();
       var name = $('#inv-name').value.trim();
@@ -3129,6 +3180,7 @@ var I18N_DICT = {}; var I18N_VER = "3101ff6e8f48";
         unit: $('#inv-unit').value, minQty: $('#inv-min').value===''?null:parseFloat($('#inv-min').value), phiDays: (selType==='pesticide' && $('#inv-phi').value!=='') ? parseFloat($('#inv-phi').value) : null,
         reiHours: (selType==='pesticide' && $('#inv-rei').value!=='') ? parseFloat($('#inv-rei').value) : null, maxApps: (selType==='pesticide' && $('#inv-maxapps').value!=='') ? parseFloat($('#inv-maxapps').value) : null,
         beeRisk: selType==='pesticide' ? $('#inv-bee').value : '', beeWaitDays: (selType==='pesticide' && $('#inv-beewait').value!=='') ? parseFloat($('#inv-beewait').value) : null, price: $('#inv-price').value===''?null:parseFloat($('#inv-price').value), note: $('#inv-note').value.trim(),
+        company: selType==='pesticide' ? $('#inv-company').value.trim() : '', racGroup: selType==='pesticide' ? $('#inv-rac').value.trim() : '', regNo: selType==='pesticide' ? $('#inv-regno').value.trim() : '',
         by: currentUser||'', createdAt: existing?existing.createdAt:Date.now()
       };
       saveInventoryItem(item, !existing).then(function(){
@@ -3143,6 +3195,8 @@ var I18N_DICT = {}; var I18N_VER = "3101ff6e8f48";
   function renderInventoryPanel(){
     var body = $('#inventory-body');
     if(!body) return;
+    /* لو فورم الإضافة/التعديل مفتوح (وفيه صور ملصق بتتقرا أو بيانات اتكتبت) ما نمسحوش لما اللوحة تتعاد رسمها من أي تحديث */
+    var oldHolder = $('#inventory-form-holder', body), keptForm = (oldHolder && oldHolder.firstChild) ? Array.prototype.slice.call(oldHolder.childNodes) : null;
     var list = inventoryFilterType ? inventoryItems.filter(function(x){ return x.type===inventoryFilterType; }) : inventoryItems.slice();
     list.sort(function(a,b){ return (a.name||'').localeCompare(b.name||'','ar'); });
     var fertCount = inventoryItems.filter(function(x){ return x.type==='fertilizer'; }).length;
@@ -3194,7 +3248,8 @@ var I18N_DICT = {}; var I18N_VER = "3101ff6e8f48";
       btn.addEventListener('click', function(){ deleteInventoryItem(btn.closest('tr').getAttribute('data-id')); });
     });
 
-    applyPermissionLock(body, 'inventory');
+    if(keptForm){ var nh = $('#inventory-form-holder', body); if(nh) keptForm.forEach(function(n){ nh.appendChild(n); }); }   // رجّع الفورم المفتوح مكانه
+        applyPermissionLock(body, 'inventory');
   }
 
 

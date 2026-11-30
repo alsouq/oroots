@@ -5655,3 +5655,25 @@ Kc من الجدول العام للمحصول، معايرته من الاست�
 📦 بيان تعبئة — إجماليات اليوم (من غير عميل)	📦 Packing statement — daily totals (no customer)	📦 Packing statement — daily totals (no customer)
 بيان تعبئة — اتسجّل من ملف	Packing statement — imported from file	Packing statement — imported from file
 الوزن	Weight	Gewicht
+{} {} يوم	{0} {1} days	{0} {1} days
+النحل: {}	Bees: {0}	Bees: {0}
+العبوة: {}	Pack: {0}	Pack: {0}
+التخزين: {}	Storage: {0}	Storage: {0}
+بقرا الملصق… (ممكن ياخد من ثواني لدقيقة)	Reading the label… (a few seconds to a minute)	Reading the label… (a few seconds to a minute)
+الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).	AI is not configured. In Settings → AI analyst choose a provider with a vision model (Claude or ChatGPT).	AI is not configured. In Settings → AI analyst choose a provider with a vision model (Claude or ChatGPT).
+وصلت الحد اليومي لقراءة الملصقات.	Daily label-reading limit reached.	Daily label-reading limit reached.
+تعذّرت قراءة الملصق{}. جرّب صورة أوضح.	Could not read the label{0}. Try a clearer photo.	Could not read the label{0}. Try a clearer photo.
+اتقرا من الصور بالذكاء الصناعي{}.	Read from the photos by AI{0}.	Read from the photos by AI{0}.
+راجع كل خانة مع الملصق قبل الحفظ — اللي مش واضح في الصورة فضل فاضي.{}	Check every field against the label before saving — anything unclear in the photo was left empty.{0}	Check every field against the label before saving — anything unclear in the photo was left empty.{0}
+(ثقة {})	(confidence {0})	(confidence {0})
+مش واضح: {}	Unclear: {0}	Unclear: {0}
+PHI على الملصق: {}	PHI on the label: {0}	PHI on the label: {0}
+{} = {} يوم	{0} = {1} days	{0} = {1} days
+تحذير النحل: {}	Bee warning: {0}	Bee warning: {0}
+تعذّر: {}	Failed: {0}	Failed: {0}
+الشركة	Company	Company
+مجموعة المقاومة (IRAC/FRAC)	Resistance group (IRAC/FRAC)	Resistance group (IRAC/FRAC)
+مثال: #A + #C	Example: #A + #C	Example: #A + #C
+رقم التسجيل	Registration no.	Registration no.
+صوّر الملصق وانا أملا البيانات	Photograph the label and I'll fill the data	Photograph the label and I'll fill the data
+صوّر وش الملصق وضهره (لحد # صور). البيانات بتتقرا بالذكاء الصناعي وانت بتراجعها قبل الحفظ.	Photograph the front and back of the label (up to # photos). The data is read by AI and you review it before saving.	Photograph the front and back of the label (up to # photos). The data is read by AI and you review it before saving.

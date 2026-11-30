@@ -101,6 +101,31 @@ function routes(ctx){
         send(res, 200, {ok: true, ms: Date.now() - t0, model: r.model, text: String(r.text).slice(0, 60)});
       }catch(e){ send(res, 200, {ok: false, error: e.code || 'error', detail: String(e.message || '').slice(0, 300)}); }
     },
+    /* قراءة ملصق مبيد من صور: بترجع JSON بالبيانات المكتوبة على الملصق بس. بتتراجع في الفورم وانت اللي بتحفظ. */
+    'POST /api/ai/label': async (req, res, b, u) => {
+      need(u); if(!(rules.canEditTab && rules.canEditTab(u, 'inventory'))) throw deny();
+      const imgs = Array.isArray(b.images) ? b.images.slice(0, 4) : [];
+      if(!imgs.length) throw bad('images');
+      const images = imgs.map(x => {
+        const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+\/=]+)$/.exec(String(x || ''));
+        if(!m || m[2].length > 6 * 1024 * 1024) throw bad('image');
+        return {mime: m[1], b64: m[2]};
+      });
+      const c = getCfg(store), id = IDS.indexOf(b.provider) >= 0 ? b.provider : c.default, p = c.providers[id];
+      if(!ready(id, p)) return send(res, 409, {error: 'not-ready', message: id});
+      const day = new Date().toISOString().slice(0, 10), st = store.kvGet('ai:labelcount') || {};
+      if(st.day !== day){ st.day = day; st.n = 0; }
+      if(st.n >= 40) return send(res, 429, {error: 'daily-limit', message: '40'});
+      st.n++; store.kvSet('ai:labelcount', st);
+      let r;
+      try{ r = await generate(p, prompts.LABEL, {images, maxTokens: 6000, effort: 'low', timeoutMs: 5 * 60 * 1000}); }
+      catch(e){ return send(res, 200, {ok: false, error: e.code || 'error', detail: String(e.message || '').slice(0, 300)}); }
+      const txt = String(r.text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+      let data = null;
+      try{ data = JSON.parse(txt); }catch(e){ const m = txt.match(/\{[\s\S]*\}/); if(m){ try{ data = JSON.parse(m[0]); }catch(e2){} } }
+      if(!data || typeof data !== 'object') return send(res, 200, {ok: false, error: 'bad-json', detail: txt.slice(0, 200)});
+      send(res, 200, {ok: true, data, model: r.model || p.model, provider: id});
+    },
     'POST /api/ai/run': async (req, res, b, u) => {
       need(u); if(level(u) !== 'edit') throw deny();
       if(prompts.KINDS.indexOf(b.kind) < 0) throw bad('kind');

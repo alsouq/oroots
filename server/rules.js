@@ -169,6 +169,6 @@ function makeRules(store, bootstrapAdmin){
         return true;
     }
   }
-  return {canRead, canWrite, isAdmin, isSup, levelOf, hasProfile, aiPerm, canSpray};
+  return {canRead, canWrite, isAdmin, isSup, levelOf, hasProfile, aiPerm, canSpray, canEditTab};
 }
 module.exports = {makeRules, FARM_COLLS, NOTE_TAB, OWN_COLLS};
