@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ME2fJkpE+p25ZfzTbm9lTsfDkbB1x9Bk7RvqDNko1co=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-43xT6mvR0hEO799suueLh8IGZvtiJu2+fD2J0SOBucw=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "b20113c0815d";
+var I18N_DICT = {}; var I18N_VER = "01d8375c16ce";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -3103,6 +3103,44 @@ var I18N_DICT = {}; var I18N_VER = "b20113c0815d";
         (d.beeWarning ? '<br>تحذير النحل: '+escH(d.beeWarning) : '')+'</div>';
     }).catch(function(e){ clearInterval(tick); if(cancelled) return; if(btn) btn.disabled = false; out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH('تعذّر: '+aiErrText(e && e.code, e && e.message))+'</div>'; });
   }
+  /* ===== بحث عن المبيد في النت (Gemini + بحث جوجل): بيملا الخانات الفاضية بس، وبيعلّم اللي جه من النت، ومعاه روابط المصادر ===== */
+  function invWebLookup(){
+    var out = document.getElementById('inv-web-out'), btn = document.getElementById('inv-web-btn'); if(!out) return;
+    var g = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+    var name = g('inv-name'), act = g('inv-active'), comp = g('inv-company');
+    if(!name && !act){ toast('اكتب الاسم أو المادة الفعالة الأول (أو صوّر الملصق)'); return; }
+    if(btn) btn.disabled = true;
+    var t0 = Date.now(), cancelled = false, tick = null;
+    var paint = function(){ out.innerHTML = '<div class="hint">بدوّر في النت… '+Math.round((Date.now() - t0)/1000)+' ثانية <button type="button" class="btn btn-ghost btn-sm" id="inv-web-cancel">إلغاء</button></div>'; var cb = document.getElementById('inv-web-cancel'); if(cb) cb.addEventListener('click', function(){ cancelled = true; clearInterval(tick); out.innerHTML = ''; if(btn) btn.disabled = false; }); };
+    paint(); tick = setInterval(paint, 1000);
+    firebase.__api('POST', '/ai/lookup', {name:name, activeIngredient:act, company:comp}, {timeoutMs:4*60*1000}).then(function(j){
+      clearInterval(tick); if(cancelled) return; if(btn) btn.disabled = false;
+      if(!j || !j.ok){
+        var er = j && j.error, msg = er === 'no-search' ? 'البحث في النت شغّال مع Gemini بس. من الإعدادات ← المحلّل الذكي ← «مزوّد تاني» حط عنوان Gemini (…/v1beta/openai) وموديل بيدعم البحث.' : (er === 'daily-limit' ? 'وصلت الحد اليومي للبحث.' : (AI_ERR[er] ? aiErrText(er) : 'تعذّر البحث'+(j && j.detail ? ': '+j.detail : '')));
+        out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH(msg)+'</div>'; return;
+      }
+      var d = j.data || {}, filled = [], mark = function(id, label, val){
+        var el = document.getElementById(id); if(!el || String(el.value).trim() !== '' || val === null || val === undefined || String(val) === '') return;
+        el.value = val; el.style.outline = '2px solid var(--tank)'; el.title = 'جاي من النت — راجعه'; filled.push(label+': '+val);
+      };
+      var maxOf = function(arr, k){ var m = null; (arr||[]).forEach(function(x){ var n = parseFloat(x && x[k]); if(isFinite(n) && (m === null || n > m)) m = n; }); return m; };
+      var crops = function(a){ return (a||[]).filter(Boolean).join('، '); };
+      mark('inv-regno', 'رقم التسجيل', d.registrationNo);
+      mark('inv-targets', 'الآفات', (d.uses||[]).map(function(u){ return u && u.target ? (u.target + (u.crops && u.crops.length ? ' ('+crops(u.crops)+')' : '')) : ''; }).filter(Boolean).join('، '));
+      var doses = []; (d.uses||[]).forEach(function(u){ if(u && u.dose && doses.indexOf(u.dose) < 0) doses.push(u.dose); }); mark('inv-dose', 'الجرعة', doses.join(' | '));
+      mark('inv-phi', 'PHI (أيام)', maxOf(d.phi, 'days')); mark('inv-rei', 'REI (ساعات)', maxOf(d.rei, 'hours')); mark('inv-maxapps', 'أقصى عدد معاملات', d.maxApplications != null ? d.maxApplications : null);
+      var noteEl = document.getElementById('inv-note'), extra = [];
+      if((d.phi||[]).length > 1 || ((d.phi||[]).length === 1 && (d.phi[0].crops||[]).length)) extra.push('PHI من النت: '+d.phi.map(function(x){ return crops(x.crops)+' '+x.days+' يوم'; }).join('، '));
+      if(noteEl && extra.length && !noteEl.value.trim()){ noteEl.value = extra.join(' — ').slice(0, 200); }
+      var src = (j.sources||[]).filter(function(s){ return /^https?:\/\//.test(s.url); });
+      out.innerHTML = '<div class="hint" style="margin:8px 0;padding:8px 10px;border:1px solid var(--tank);border-radius:8px;"><strong>معلومات من النت (مش من الملصق) — راجعها قبل الحفظ.</strong> الخانات اللي جت من النت متعلّمة بإطار برتقالي. الملصق هو المرجع، وقيم النت ممكن تكون لتسجيل أو بلد تاني.'+
+        (d.matchedProduct ? '<br>المنتج اللي المصادر بتتكلم عنه: '+escH(d.matchedProduct) : '')+
+        (filled.length ? '<br>اتملا: '+escH(filled.join(' — ')) : '<br>ملقتش بيانات جديدة أملا بيها الخانات الفاضية.')+
+        (d.beeInfo ? '<br>النحل (من النت): '+escH(d.beeInfo) : '')+
+        (d.notes ? '<br>ملاحظات: '+escH(d.notes) : '')+
+        (src.length ? '<br>المصادر: '+src.map(function(s, i){ return '<a href="'+escH(s.url)+'" target="_blank" rel="noopener noreferrer">'+escH(s.title || ('مصدر '+(i+1)))+'</a>'; }).join(' · ') : '<br>مفيش مصادر راجعة — اعتبر القيم غير مؤكدة.')+'</div>';
+    }, function(e){ clearInterval(tick); if(cancelled) return; if(btn) btn.disabled = false; out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH('تعذّر: '+aiErrText(e && e.code, e && e.message))+'</div>'; });
+  }
   function saveInventoryItemRaw(item){
     if(db) return db.collection('inventory').doc(item.id).set(item);
     var idx = inventoryItems.findIndex(function(x){ return x.id===item.id; });
@@ -3136,7 +3174,7 @@ var I18N_DICT = {}; var I18N_VER = "b20113c0815d";
     var stages = existing ? (existing.stages||[]) : [];
     holder.innerHTML =
       '<form class="entry-form" id="inventory-form">'+
-        (canEdit('inventory') ? '<div class="inv-label-box" style="margin:0 0 10px;"><button type="button" class="btn btn-ghost btn-sm" id="inv-label-btn">📷 صوّر الملصق وانا أملا البيانات</button> <input type="file" id="inv-label-file" accept="image/*" multiple hidden><div class="hint" style="margin:6px 0 0;">صوّر وش الملصق وضهره (لحد 4 صور). البيانات بتتقرا بالذكاء الصناعي وانت بتراجعها قبل الحفظ.</div><div id="inv-label-out"></div></div>' : '')+
+        (canEdit('inventory') ? '<div class="inv-label-box" style="margin:0 0 10px;"><button type="button" class="btn btn-ghost btn-sm" id="inv-label-btn">📷 صوّر الملصق وانا أملا البيانات</button> <input type="file" id="inv-label-file" accept="image/*" multiple hidden> <button type="button" class="btn btn-ghost btn-sm" id="inv-web-btn">🔎 دوّر على النت وكمّل الناقص</button><div class="hint" style="margin:6px 0 0;">صوّر وش الملصق وضهره (لحد 4 صور). البيانات بتتقرا بالذكاء الصناعي وانت بتراجعها قبل الحفظ.</div><div id="inv-label-out"></div><div id="inv-web-out"></div></div>' : '')+
         '<div class="form-grid">'+
           '<div class="field-sm"><label>النوع</label><select id="inv-type"><option value="fertilizer"'+(type==='fertilizer'?' selected':'')+'>سماد</option><option value="pesticide"'+(type==='pesticide'?' selected':'')+'>مبيد</option></select></div>'+
           '<div class="field-sm"><label>الاسم التجاري</label><input type="text" id="inv-name" maxlength="150" required value="'+(existing?existing.name:'')+'"></div>'+
@@ -3172,6 +3210,7 @@ var I18N_DICT = {}; var I18N_VER = "b20113c0815d";
     var lbBtn = $('#inv-label-btn'), lbFile = $('#inv-label-file');
     if(lbBtn && lbFile){
       lbBtn.addEventListener('click', function(){ lbFile.click(); });
+      var wb = $('#inv-web-btn'); if(wb) wb.addEventListener('click', invWebLookup);
       lbFile.addEventListener('change', function(){ var fs = Array.prototype.slice.call(lbFile.files||[], 0, 4); lbFile.value = ''; if(fs.length) invReadLabel(fs); });
     }
     $('#inventory-form').addEventListener('submit', function(ev){

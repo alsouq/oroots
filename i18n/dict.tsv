@@ -5701,3 +5701,25 @@ PHI على الملصق: {}	PHI on the label: {0}	PHI on the label: {0}
  دي غالبًا على ضهر الملصق — لو ما كانتش ضمن الصور، صوّر ضهر الملصق (الاستعمال والـ PHI والـ REI) وجرّب تاني بكل الصور مع بعض.	 These are usually on the back of the label — if they were not among the photos, photograph the back (usage, PHI, REI) and try again with all photos together.	 These are usually on the back of the label — if they were not among the photos, photograph the back (usage, PHI, REI) and try again with all photos together.
 مجموعة المقاومة	Resistance group	Resistenzgruppe
 تحذير النحل	Bee warning	Bienenwarnung
+اكتب الاسم أو المادة الفعالة الأول (أو صوّر الملصق)	Enter the name or active ingredient first (or photograph the label)	Enter the name or active ingredient first (or photograph the label)
+بدوّر في النت… {} ثانية	Searching the web… {0} seconds	Searching the web… {0} seconds
+بدوّر في النت… # ثانية	Searching the web… # seconds	Searching the web… # seconds
+البحث في النت شغّال مع Gemini بس. من الإعدادات ← المحلّل الذكي ← «مزوّد تاني» حط عنوان Gemini (…/v#beta/openai) وموديل بيدعم البحث.	Web search works with Gemini only. In Settings → AI analyst → «Other provider» set the Gemini address (…/v#beta/openai) and a model that supports search.	Web search works with Gemini only. In Settings → AI analyst → «Other provider» set the Gemini address (…/v#beta/openai) and a model that supports search.
+وصلت الحد اليومي للبحث.	Daily search limit reached.	Daily search limit reached.
+تعذّر البحث{}	Search failed{0}	Search failed{0}
+جاي من النت — راجعه	From the web — please verify	From the web — please verify
+الآفات	Pests	Pests
+PHI (أيام)	PHI (days)	PHI (days)
+REI (ساعات)	REI (hours)	REI (hours)
+PHI من النت: {}	PHI from the web: {0}	PHI from the web: {0}
+معلومات من النت (مش من الملصق) — راجعها قبل الحفظ.	Information from the web (not from the label) — review before saving.	Information from the web (not from the label) — review before saving.
+الخانات اللي جت من النت متعلّمة بإطار برتقالي. الملصق هو المرجع، وقيم النت ممكن تكون لتسجيل أو بلد تاني.{}	Fields that came from the web have an orange border. The label is the reference; web values may belong to another registration or country.{0}	Fields that came from the web have an orange border. The label is the reference; web values may belong to another registration or country.{0}
+المنتج اللي المصادر بتتكلم عنه: {}	The product the sources talk about: {0}	The product the sources talk about: {0}
+اتملا: {}	Filled: {0}	Filled: {0}
+ملقتش بيانات جديدة أملا بيها الخانات الفاضية.	Found no new data to fill the empty fields.	Found no new data to fill the empty fields.
+النحل (من النت): {}	Bees (from the web): {0}	Bees (from the web): {0}
+ملاحظات: {}	Notes: {0}	Notes: {0}
+المصادر: {}	Sources: {0}	Sources: {0}
+مصدر {}	Source {0}	Source {0}
+مفيش مصادر راجعة — اعتبر القيم غير مؤكدة.	No sources returned — treat the values as unconfirmed.	No sources returned — treat the values as unconfirmed.
+دوّر على النت وكمّل الناقص	Search the web and complete the missing	Search the web and complete the missing

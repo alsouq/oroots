@@ -133,6 +133,29 @@ function routes(ctx){
       if(!data || typeof data !== 'object') return send(res, 200, {ok: false, error: 'bad-json', detail: txt.slice(0, 200)});
       send(res, 200, {ok: true, data, model: r.model || p.model, provider: id});
     },
+    /* بحث عن المبيد في النت (بحث جوجل المدمج في Gemini): بيكمّل الناقص بقيم من مصادر مع روابطها — مش بديل عن الملصق */
+    'POST /api/ai/lookup': async (req, res, b, u) => {
+      need(u); if(!(rules.canEditTab && rules.canEditTab(u, 'inventory'))) throw deny();
+      const name = String(b.name || '').trim().slice(0, 160), ai = String(b.activeIngredient || '').trim().slice(0, 200), company = String(b.company || '').trim().slice(0, 120);
+      if(!name && !ai) throw bad('name');
+      const c = getCfg(store), cand = IDS.filter(x => /\/v1beta\/openai\/?$/.test(String(c.providers[x].baseUrl || '')) && ready(x, c.providers[x]));
+      const id = IDS.indexOf(b.provider) >= 0 ? b.provider : (cand.indexOf(c.labelProvider) >= 0 ? c.labelProvider : cand[0]);
+      if(!id) return send(res, 200, {ok: false, error: 'no-search', detail: 'needs Gemini'});
+      const p = c.providers[id], day = new Date().toISOString().slice(0, 10), st = store.kvGet('ai:lookupcount') || {};
+      if(st.day !== day){ st.day = day; st.n = 0; }
+      if(st.n >= 30) return send(res, 429, {error: 'daily-limit', message: '30'});
+      st.n++; store.kvSet('ai:lookupcount', st);
+      const t0 = Date.now(); console.log('[ai/lookup] بدأ — ' + name + ' (' + (p.model || '') + ')');
+      let r;
+      try{ r = await generate(p, {system: prompts.LOOKUP.system, user: prompts.LOOKUP.user({name, activeIngredient: ai, company})}, {search: true, maxTokens: 6000, timeoutMs: 2 * 60 * 1000}); }
+      catch(e){ console.log('[ai/lookup] فشل: ' + (e.code || '') + ' ' + String(e.message || '').slice(0, 160)); return send(res, 200, {ok: false, error: e.code || 'error', detail: String(e.message || '').replace(/(AIza|AQ\.|sk-)[\w.\-]{8,}/g, '***').slice(0, 300)}); }
+      console.log('[ai/lookup] خلص في ' + Math.round((Date.now() - t0) / 1000) + ' ث، مصادر: ' + (r.sources || []).length);
+      const txt = String(r.text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+      let data = null; try{ data = JSON.parse(txt); }catch(e){ const m = txt.match(/\{[\s\S]*\}/); if(m){ try{ data = JSON.parse(m[0]); }catch(e2){} } }
+      if(!data || typeof data !== 'object') return send(res, 200, {ok: false, error: 'bad-json', detail: txt.slice(0, 200)});
+      const seen = {}, sources = (r.sources || []).filter(s => /^https?:\/\//.test(s.url) && !seen[s.url] && (seen[s.url] = 1)).slice(0, 8);
+      send(res, 200, {ok: true, data, sources, model: r.model || p.model});
+    },
     'POST /api/ai/run': async (req, res, b, u) => {
       need(u); if(level(u) !== 'edit') throw deny();
       if(prompts.KINDS.indexOf(b.kind) < 0) throw bad('kind');

@@ -113,6 +113,31 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     await a.evaluate(() => document.getElementById('inv-label-cancel').click()); await sleep(300);
     T.ok(/اتلغت/.test(await a.$eval('#inv-label-out', e => e.innerText)), 'الإلغاء بيوقف العرض');
     await sleep(7000); T.eq(await a.$eval('#inv-name', e => e.value), '', 'نتيجة القراءة بعد الإلغاء ما بتملاش الفورم'); slow2.close();
+    // ===== بحث النت (Gemini + بحث جوجل): بيملا الفاضي بس، ويعلّم اللي جه من النت، ومعاه مصادر =====
+    const web = []; const wsrv = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => { web.push(JSON.parse(b || '{}'));
+      r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: JSON.stringify({registrationNo: '5517', uses: [{crops: ['الطماطم'], target: 'الذبابة البيضاء', dose: '50 سم3/100 لتر', source: 'https://example.org/a'}], phi: [{crops: ['الطماطم'], days: 7, source: 'https://example.org/a'}], rei: [{crops: ['الطماطم'], hours: 24}], maxApplications: 2, beeInfo: 'سام على النحل', notes: 'من موقع شركة', matchedProduct: 'Proxy Ace 31% DC'})}]}, finishReason: 'STOP', groundingMetadata: {groundingChunks: [{web: {uri: 'https://example.org/a', title: 'موقع الشركة'}}, {web: {uri: 'javascript:alert(1)', title: 'bad'}}]}}]})); }); });
+    await new Promise(r => wsrv.listen(0, '127.0.0.1', r));
+    await a.evaluate((u) => firebase.__api('POST', '/ai/config', {labelProvider: 'custom', providers: {custom: {baseUrl: u, model: 'gemini-x'}}}), 'http://127.0.0.1:' + wsrv.address().port + '/v1beta/openai');
+    await tab(a, 'inventory'); await sleep(500);
+    await a.evaluate(() => document.getElementById('btn-new-inventory').click()); await sleep(400);
+    await a.fill('#inv-name', 'Proxy Ace 31% DC'); await a.fill('#inv-active', 'Acetamiprid + Pyriproxyfen'); await a.selectOption('#inv-type', 'pesticide');
+    await a.fill('#inv-phi', '10');   // قيمة جاية من الملصق: لازم النت ما يغيّرهاش
+    await a.evaluate(() => document.getElementById('inv-web-btn').click()); await sleep(2500);
+    const v2 = id => a.$eval('#' + id, e => e.value);
+    T.ok(web.length === 1 && web[0].tools && web[0].tools[0].google_search, 'الطلب فيه أداة بحث جوجل');
+    T.eq(await v2('inv-phi'), '10', 'PHI اللي من الملصق ما اتغيّرش (النت بيملا الفاضي بس)');
+    T.eq(await v2('inv-regno'), '5517', 'رقم التسجيل اتملا من النت');
+    T.ok(/الذبابة البيضاء/.test(await v2('inv-targets')) && (await v2('inv-dose')) === '50 سم3/100 لتر', 'الآفات والجرعة اتملت');
+    T.eq(await v2('inv-rei'), '24', 'REI من النت');
+    T.ok(await a.$eval('#inv-regno', e => /orange|tank|rgb/.test(e.style.outline) || e.style.outline !== ''), 'الخانة اللي من النت متعلّمة');
+    T.ok(!await a.$eval('#inv-phi', e => e.style.outline), 'الخانة اللي من الملصق مش متعلّمة');
+    const wo = await a.$eval('#inv-web-out', e => e.innerText + '||' + [...e.querySelectorAll('a')].map(x => x.getAttribute('href')).join(','));
+    T.ok(/مش من الملصق/.test(wo) && /موقع الشركة/.test(wo) && /https:\/\/example\.org\/a/.test(wo) && !/javascript:/.test(wo), 'المصادر روابط http(s) بس وتحذير إنها مش من الملصق', wo);
+    wsrv.close();
+    // مزوّد مش Gemini: رسالة واضحة
+    await a.evaluate(() => firebase.__api('POST', '/ai/config', {labelProvider: 'local', providers: {custom: {baseUrl: 'http://127.0.0.1:9/v1', model: 'x'}}}));
+    const ns = await a.evaluate(() => firebase.__api('POST', '/ai/lookup', {name: 'x'}));
+    T.ok(ns.ok === false && ns.error === 'no-search', 'من غير Gemini: no-search', ns);
     T.eq(A.errs, [], 'مفيش أخطاء في الصفحة');
   } finally { fake.close(); }
 });

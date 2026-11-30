@@ -77,4 +77,23 @@ const LABEL = {
 }
 Rules: copy numbers exactly as printed; do not invent PHI, REI, doses or crops. Keep crop and pest names in Arabic if the label is Arabic.`
 };
-module.exports = {LABEL, build, KINDS: Object.keys(AR.kinds)};
+
+/* بحث عن المبيد في النت (Gemini + بحث جوجل): قيم لازم تكون مكتوبة صراحةً في مصدر، ومصر هي الأساس */
+const LOOKUP = {
+  system: 'You research pesticide products using web search. The farm is in Egypt, so prefer Egyptian sources (Ministry of Agriculture / Pesticide Committee registration, the Egyptian manufacturer or distributor, Egyptian agricultural extension). Report ONLY values that are explicitly stated in a source you found for THIS product (same trade name and same concentration). If a value is not explicitly stated, use null. Never infer, average, or borrow values from a different product, concentration, or country. If sources disagree, set the value to null and mention the disagreement in notes. Output a single JSON object and nothing else.',
+  user: (p) => `Product: ${p.name || ''}
+Active ingredient(s): ${p.activeIngredient || ''}
+Company: ${p.company || ''}
+Find this product's registered use information in Egypt. Return JSON with exactly these keys:
+{
+ "registrationNo": string or null,
+ "uses": [{"crops": [crop names in Arabic], "target": pest/disease name in Arabic, "dose": exact dose as written, "source": url}],
+ "phi": [{"crops": [crop names in Arabic], "days": number, "source": url}],
+ "rei": [{"crops": [crop names in Arabic], "hours": number, "source": url}],
+ "maxApplications": number or null,
+ "beeInfo": exact bee/pollinator toxicity statement or null,
+ "notes": short string about conflicts, country of the source, or doubts,
+ "matchedProduct": the exact product name/concentration the sources are about
+}`
+};
+module.exports = {LOOKUP, LABEL, build, KINDS: Object.keys(AR.kinds)};

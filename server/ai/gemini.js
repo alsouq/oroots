@@ -11,7 +11,7 @@ async function generate(o){
     try{ return await generateOne(Object.assign({}, o, {model: models[i]})); }
     catch(e){
       last = e;
-      if(!(e.code === 'overloaded' || e.code === 'model' || e.code === 'quota' || e.code === 'rate') || i === models.length - 1) throw e;
+      if(!(e.code === 'overloaded' || e.code === 'model' || e.code === 'quota' || e.code === 'rate' || (o.search && e.code === 'bad-request')) || i === models.length - 1) throw e;
     }
   }
   throw last || Object.assign(new Error('model'), {code: 'model'});
@@ -25,7 +25,9 @@ async function generateOne(o){
   if(o.json) gen.responseMimeType = 'application/json';
   if(/flash/i.test(model) && !/-lite/i.test(model) && /2\.5/.test(model)) gen.thinkingConfig = {thinkingBudget: 0};   // قراءة نصوص مش محتاجة تفكير طويل
   let r, raw = '', j = null;
-  const body = JSON.stringify({systemInstruction: {parts: [{text: o.system}]}, contents: [{role: 'user', parts}], generationConfig: gen});
+  const payload = {systemInstruction: {parts: [{text: o.system}]}, contents: [{role: 'user', parts}], generationConfig: gen};
+  if(o.search){ payload.tools = [{google_search: {}}]; delete gen.responseMimeType; }   // بحث جوجل (Grounding): بيرجّع مصادر
+  const body = JSON.stringify(payload);
   /* ضغط مؤقت عند Google (503/500): نعيد المحاولة لحد 3 مرات (مرة واحدة في وضع الاختبار السريع).
      المهلة لكل محاولة لوحدها، فاتصال معلّق ما يوقّفش كل حاجة */
   const attempts = o.fast ? 1 : 3;
@@ -55,6 +57,7 @@ async function generateOne(o){
     throw Object.assign(new Error('رد فاضي من Gemini' + (why ? ' (' + why + ')' : '')), {code: why ? 'refusal' : 'empty'});
   }
   const u = j.usageMetadata;
-  return {text, model: j.modelVersion || model, stop: c && c.finishReason, usage: u ? {input: u.promptTokenCount, output: u.candidatesTokenCount} : null};
+  const sources = ((c && c.groundingMetadata && c.groundingMetadata.groundingChunks) || []).map(g => g.web && g.web.uri ? {url: g.web.uri, title: g.web.title || ''} : null).filter(Boolean);
+  return {sources, text, model: j.modelVersion || model, stop: c && c.finishReason, usage: u ? {input: u.promptTokenCount, output: u.candidatesTokenCount} : null};
 }
 module.exports = {generate};
