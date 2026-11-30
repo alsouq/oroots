@@ -23,6 +23,14 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     await a.evaluate((u) => firebase.__api('POST', '/ai/config', {providers: {local: {baseUrl: u, model: 'fake-vision'}}}), 'http://127.0.0.1:' + fake.address().port + '/v1');
     const png = await a.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#ddc'; x.fillRect(0, 0, 600, 400); x.fillStyle = '#000'; x.fillText('label', 20, 40); return c.toDataURL('image/png'); });
     const f = path.join(os.tmpdir(), 'oroots-label-test.png'); fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64'));
+    // مزوّد افتراضي نصّي بس (بيرفض الصور) + مزوّد رؤية مخصوص للملصقات: القراءة لازم تروح للمزوّد التاني
+    const text = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => { r.writeHead(400, {'Content-Type': 'application/json'}); r.end(JSON.stringify({error: {message: 'Multimodal data provided, but model does not support multimodal requests.'}})); }); });
+    await new Promise(r => text.listen(0, '127.0.0.1', r));
+    await a.evaluate((u) => firebase.__api('POST', '/ai/config', {default: 'custom', providers: {custom: {baseUrl: u, model: 'text-only', label: 'نصي'}}}), 'http://127.0.0.1:' + text.address().port + '/v1');
+    const r1 = await a.evaluate((img) => firebase.__api('POST', '/ai/label', {images: [img]}), png);
+    T.ok(r1.ok === false && r1.error === 'no-vision', 'نموذج نصّي: رسالة «مش بيقرا الصور»', r1);
+    await a.evaluate(() => firebase.__api('POST', '/ai/config', {labelProvider: 'local'}));
+    text.close();
     await tab(a, 'inventory'); await sleep(800);
     await a.evaluate(() => document.getElementById('btn-new-inventory').click()); await sleep(500);
     await a.setInputFiles('#inv-label-file', [f]); await sleep(2500);

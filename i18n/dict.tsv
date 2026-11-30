@@ -5677,3 +5677,6 @@ PHI على الملصق: {}	PHI on the label: {0}	PHI on the label: {0}
 رقم التسجيل	Registration no.	Registration no.
 صوّر الملصق وانا أملا البيانات	Photograph the label and I'll fill the data	Photograph the label and I'll fill the data
 صوّر وش الملصق وضهره (لحد # صور). البيانات بتتقرا بالذكاء الصناعي وانت بتراجعها قبل الحفظ.	Photograph the front and back of the label (up to # photos). The data is read by AI and you review it before saving.	Photograph the front and back of the label (up to # photos). The data is read by AI and you review it before saving.
+النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen#vl).	The selected model cannot read images. In Settings → AI analyst choose a label-reading provider: Claude or ChatGPT (or a vision model on Ollama such as qwen2.5vl).	The selected model cannot read images. In Settings → AI analyst choose a label-reading provider: Claude or ChatGPT (or a vision model on Ollama such as qwen2.5vl).
+مزوّد قراءة الملصقات (لازم نموذج بيقرا الصور)	Label-reading provider (must be a vision model)	Label-reading provider (must be a vision model)
+نفس الافتراضي	Same as default	Same as default

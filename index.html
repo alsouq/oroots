@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1CQ5Lzb5QYAwklKxWrNGMXTcfmFyUoqhCjx2PmrlhbU=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AGGOHpM9sen3sNjxf5ShmDkuHFTokF76c62dOEXrWJ4=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "937ae7b4e991";
+var I18N_DICT = {}; var I18N_VER = "c290164f4824";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -3084,7 +3084,7 @@ var I18N_DICT = {}; var I18N_VER = "937ae7b4e991";
     Promise.all(files.map(invFileToDataUrl)).then(function(imgs){ return firebase.__api('POST', '/ai/label', {images:imgs}); }).then(function(j){
       if(btn) btn.disabled = false;
       if(!j || !j.ok){
-        var er = j && j.error, msg = er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.');
+        var er = j && j.error, msg = er === 'no-vision' ? 'النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen2.5vl).' : er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.');
         out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH(msg)+'</div>'; return;
       }
       var d = j.data||{}; invLabelApply(d);
@@ -3128,7 +3128,7 @@ var I18N_DICT = {}; var I18N_VER = "937ae7b4e991";
     var stages = existing ? (existing.stages||[]) : [];
     holder.innerHTML =
       '<form class="entry-form" id="inventory-form">'+
-        (canEdit('inventory') ? '<div class="inv-label-box" style="margin:0 0 10px;"><button type="button" class="btn btn-ghost btn-sm" id="inv-label-btn">📷 صوّر الملصق وانا أملا البيانات</button> <input type="file" id="inv-label-file" accept="image/*" multiple hidden> <span class="hint" style="margin:0;">صوّر وش الملصق وضهره (لحد 4 صور). البيانات بتتقرا بالذكاء الصناعي وانت بتراجعها قبل الحفظ.</span><div id="inv-label-out"></div></div>' : '')+
+        (canEdit('inventory') ? '<div class="inv-label-box" style="margin:0 0 10px;"><button type="button" class="btn btn-ghost btn-sm" id="inv-label-btn">📷 صوّر الملصق وانا أملا البيانات</button> <input type="file" id="inv-label-file" accept="image/*" multiple hidden><div class="hint" style="margin:6px 0 0;">صوّر وش الملصق وضهره (لحد 4 صور). البيانات بتتقرا بالذكاء الصناعي وانت بتراجعها قبل الحفظ.</div><div id="inv-label-out"></div></div>' : '')+
         '<div class="form-grid">'+
           '<div class="field-sm"><label>النوع</label><select id="inv-type"><option value="fertilizer"'+(type==='fertilizer'?' selected':'')+'>سماد</option><option value="pesticide"'+(type==='pesticide'?' selected':'')+'>مبيد</option></select></div>'+
           '<div class="field-sm"><label>الاسم التجاري</label><input type="text" id="inv-name" maxlength="150" required value="'+(existing?existing.name:'')+'"></div>'+
@@ -17600,8 +17600,10 @@ var I18N_DICT = {}; var I18N_VER = "937ae7b4e991";
     var val = function(id, f){ return escH((P[id] || {})[f] || ''); };
     var test = function(id){ return '<div class="form-actions" style="margin-top:6px;"><button type="button" class="btn btn-ghost btn-sm ai-test" data-p="'+id+'">اختبار</button> <span class="hint ai-test-out" data-p="'+id+'" style="margin:0;">'+escH(aiSetMsg[id] || '')+'</span></div>'; };
     var sec = function(id, title, inner){ return '<details class="chart-card" style="margin:8px 0;"'+(id === aiCfg.default ? ' open' : '')+'><summary style="cursor:pointer;font-weight:700;">'+title+(P[id] && P[id].ready ? ' ✅' : '')+'</summary><div class="form-grid" style="margin-top:8px;">'+inner+'</div>'+test(id)+'</details>'; };
+    var labOpts = '<option value="">نفس الافتراضي</option>'+['local', 'claude', 'chatgpt', 'custom'].map(function(id){ return '<option value="'+id+'"'+(id === aiCfg.labelProvider ? ' selected' : '')+'>'+escH(aiProvLabel(id))+'</option>'; }).join('');
     box.innerHTML =
       '<div class="form-grid"><div class="field-sm"><label>المزوّد الافتراضي</label><select id="ai-def">'+['local', 'claude', 'chatgpt', 'custom'].map(function(id){ return '<option value="'+id+'"'+(id === aiCfg.default ? ' selected' : '')+'>'+escH(aiProvLabel(id))+'</option>'; }).join('')+'</select></div>'+
+        '<div class="field-sm"><label>مزوّد قراءة الملصقات (لازم نموذج بيقرا الصور)</label><select id="ai-labelprov">'+labOpts+'</select></div>'+
         '<div class="field-sm"><label>أقصى عدد تحليلات في اليوم</label><input type="number" min="1" max="500" step="1" class="ltr" id="ai-perday" value="'+escH(aiCfg.perDay)+'"></div></div>'+
       sec('local', 'محلي (على كمبيوتر المزرعة)',
         '<div class="field-sm full"><p class="hint" style="margin:0;">سطّب برنامج <b>Ollama</b> على كمبيوتر المزرعة، وحمّل موديل بيفهم عربي (مثلاً من cmd: <span class="ltr">ollama pull qwen2.5:7b</span>)، واكتب اسمه هنا. البيانات ما بتخرجش من الجهاز. الجودة أقل من النماذج اللي برّه، وبيحتاج كمبيوتر قوي (كارت شاشة) عشان يبقى سريع.</p></div>'+
@@ -17626,7 +17628,7 @@ var I18N_DICT = {}; var I18N_VER = "937ae7b4e991";
       '<div class="form-actions"><button type="button" class="btn btn-primary btn-sm" id="ai-save">حفظ إعدادات المحلّل</button></div>';
     var v = function(id){ var e = $('#'+id, box); return e ? e.value.trim() : undefined; };
     $('#ai-save', box).addEventListener('click', function(){
-      var body = {default:v('ai-def'), perDay:parseInt(v('ai-perday'), 10) || 30, providers:{
+      var body = {default:v('ai-def'), labelProvider:v('ai-labelprov'), perDay:parseInt(v('ai-perday'), 10) || 30, providers:{
         local:{baseUrl:v('ai-local-url'), model:v('ai-local-model')},
         claude:{model:v('ai-claude-model') || 'claude-opus-5-5', effort:v('ai-claude-effort')},
         chatgpt:{model:v('ai-chatgpt-model'), baseUrl:'https://api.openai.com/v1'},

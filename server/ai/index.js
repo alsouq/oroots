@@ -22,6 +22,7 @@ const MAX_SNAPSHOT = 400 * 1024, MAX_RUNNING = 2;
 function getCfg(store){
   const c = store.kvGet('ai:config') || {}, out = JSON.parse(JSON.stringify(DEF));
   if(IDS.indexOf(c.default) >= 0) out.default = c.default;
+  out.labelProvider = IDS.indexOf(c.labelProvider) >= 0 ? c.labelProvider : '';   // مزوّد مخصوص لقراءة صور الملصقات (نموذج رؤية)
   if(c.perDay > 0) out.perDay = c.perDay;
   IDS.forEach(id => { Object.assign(out.providers[id], (c.providers || {})[id] || {}); out.providers[id].kind = DEF.providers[id].kind; });
   return out;
@@ -50,7 +51,7 @@ function routes(ctx){
 
   function publicCfg(c, admin){
     return {
-      default: c.default, perDay: c.perDay, usedToday: usedToday(),
+      default: c.default, labelProvider: c.labelProvider || '', perDay: c.perDay, usedToday: usedToday(),
       providers: IDS.map(id => {
         const p = c.providers[id], o = {id, kind: p.kind, model: p.model || '', label: p.label || '', ready: ready(id, p)};
         if(admin){ o.baseUrl = p.baseUrl || ''; o.hasKey = !!p.apiKey; o.keyHint = p.apiKey ? '…' + String(p.apiKey).slice(-4) : ''; if(p.kind === 'anthropic') o.effort = p.effort || 'high'; }
@@ -70,7 +71,8 @@ function routes(ctx){
     },
     'POST /api/ai/config': async (req, res, b, u) => {
       need(u); if(!rules.isAdmin(u)) throw deny();
-      const cur = store.kvGet('ai:config') || {}, next = {default: cur.default, perDay: cur.perDay, providers: Object.assign({}, cur.providers || {})};
+      const cur = store.kvGet('ai:config') || {}, next = {default: cur.default, labelProvider: cur.labelProvider, perDay: cur.perDay, providers: Object.assign({}, cur.providers || {})};
+      if(b.labelProvider !== undefined){ if(b.labelProvider !== '' && IDS.indexOf(b.labelProvider) < 0) throw bad('labelProvider'); next.labelProvider = b.labelProvider; }
       if(b.default !== undefined){ if(IDS.indexOf(b.default) < 0) throw bad('default'); next.default = b.default; }
       if(b.perDay !== undefined){ const n = parseInt(b.perDay, 10); if(!(n >= 1 && n <= 500)) throw bad('perDay'); next.perDay = n; }
       IDS.forEach(id => {
@@ -111,7 +113,7 @@ function routes(ctx){
         if(!m || m[2].length > 6 * 1024 * 1024) throw bad('image');
         return {mime: m[1], b64: m[2]};
       });
-      const c = getCfg(store), id = IDS.indexOf(b.provider) >= 0 ? b.provider : c.default, p = c.providers[id];
+      const c = getCfg(store), id = IDS.indexOf(b.provider) >= 0 ? b.provider : (c.labelProvider || c.default), p = c.providers[id];
       if(!ready(id, p)) return send(res, 409, {error: 'not-ready', message: id});
       const day = new Date().toISOString().slice(0, 10), st = store.kvGet('ai:labelcount') || {};
       if(st.day !== day){ st.day = day; st.n = 0; }
@@ -119,7 +121,7 @@ function routes(ctx){
       st.n++; store.kvSet('ai:labelcount', st);
       let r;
       try{ r = await generate(p, prompts.LABEL, {images, maxTokens: 6000, effort: 'low', timeoutMs: 5 * 60 * 1000}); }
-      catch(e){ return send(res, 200, {ok: false, error: e.code || 'error', detail: String(e.message || '').slice(0, 300)}); }
+      catch(e){ const vis = /multimodal|vision|image/i.test(String(e.message || '')); return send(res, 200, {ok: false, error: vis ? 'no-vision' : (e.code || 'error'), detail: String(e.message || '').slice(0, 300)}); }
       const txt = String(r.text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
       let data = null;
       try{ data = JSON.parse(txt); }catch(e){ const m = txt.match(/\{[\s\S]*\}/); if(m){ try{ data = JSON.parse(m[0]); }catch(e2){} } }
