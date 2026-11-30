@@ -122,10 +122,12 @@ function routes(ctx){
       if(st.day !== day){ st.day = day; st.n = 0; }
       if(st.n >= 40) return send(res, 429, {error: 'daily-limit', message: '40'});
       st.n++; store.kvSet('ai:labelcount', st);
-      let r;
+      let r; const t0 = Date.now();
+      console.log('[ai/label] بدأ — المزوّد: ' + id + ' (' + (p.model || '') + ')، صور: ' + images.length);
       try{ r = await generate(p, prompts.LABEL, {images, json: true, maxTokens: 6000, effort: 'low', timeoutMs: 5 * 60 * 1000}); }
-      catch(e){ const vis = /multimodal|vision|image/i.test(String(e.message || '')); return send(res, 200, {ok: false, error: vis ? 'no-vision' : (e.code || 'error'), detail: String(e.message || '').slice(0, 300)}); }
+      catch(e){ console.log('[ai/label] فشل بعد ' + Math.round((Date.now() - t0) / 1000) + ' ث: ' + (e.code || '') + ' ' + String(e.message || '').slice(0, 160)); const vis = /multimodal|vision|image/i.test(String(e.message || '')); return send(res, 200, {ok: false, error: vis ? 'no-vision' : (e.code || 'error'), detail: String(e.message || '').slice(0, 300)}); }
       const txt = String(r.text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+      console.log('[ai/label] خلص في ' + Math.round((Date.now() - t0) / 1000) + ' ث');
       let data = null;
       try{ data = JSON.parse(txt); }catch(e){ const m = txt.match(/\{[\s\S]*\}/); if(m){ try{ data = JSON.parse(m[0]); }catch(e2){} } }
       if(!data || typeof data !== 'object') return send(res, 200, {ok: false, error: 'bad-json', detail: txt.slice(0, 200)});

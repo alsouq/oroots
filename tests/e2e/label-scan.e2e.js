@@ -99,6 +99,19 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     const saved = ((await S.api('boss@farm.com', '/api/db/query', {coll: 'inventory'})).j.docs || []).map(d => d.data);
     const it = saved.find(x => /Proxy/.test(x.name || ''));
     T.ok(it && it.phiDays === 10 && it.reiHours === 12 && it.beeRisk === 'toxic' && it.company && it.racGroup === '4A + 7C', 'اتحفظ بالحقول الجديدة', it);
+    // عدّاد وقت + إلغاء: مزوّد بطيء (8 ثواني) من الواجهة
+    const slow2 = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => setTimeout(() => { try{ ok2(r); }catch(e){} }, 8000)); });
+    const ok2 = (r) => { r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: JSON.stringify(LABEL)}]}, finishReason: 'STOP'}]})); };
+    await new Promise(r => slow2.listen(0, '127.0.0.1', r));
+    await a.evaluate((u) => firebase.__api('POST', '/ai/config', {labelProvider: 'custom', providers: {custom: {baseUrl: u, model: 'gemini-x'}}}), 'http://127.0.0.1:' + slow2.address().port + '/v1beta/openai');
+    await tab(a, 'inventory'); await sleep(500);
+    await a.evaluate(() => document.getElementById('btn-new-inventory').click()); await sleep(400);
+    await a.setInputFiles('#inv-label-file', [f]); await sleep(2500);
+    const prog = await a.$eval('#inv-label-out', e => e.innerText);
+    T.ok(/\d+ ثانية/.test(prog) && /إلغاء/.test(prog), 'عدّاد الوقت وزرار الإلغاء ظاهرين أثناء القراءة', prog);
+    await a.evaluate(() => document.getElementById('inv-label-cancel').click()); await sleep(300);
+    T.ok(/اتلغت/.test(await a.$eval('#inv-label-out', e => e.innerText)), 'الإلغاء بيوقف العرض');
+    await sleep(7000); T.eq(await a.$eval('#inv-name', e => e.value), '', 'نتيجة القراءة بعد الإلغاء ما بتملاش الفورم'); slow2.close();
     T.eq(A.errs, [], 'مفيش أخطاء في الصفحة');
   } finally { fake.close(); }
 });

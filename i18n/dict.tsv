@@ -5681,3 +5681,8 @@ PHI على الملصق: {}	PHI on the label: {0}	PHI on the label: {0}
 مزوّد قراءة الملصقات (لازم نموذج بيقرا الصور)	Label-reading provider (must be a vision model)	Label-reading provider (must be a vision model)
 نفس الافتراضي	Same as default	Same as default
 الموديل عند المزوّد عليه ضغط دلوقتي (مؤقت) — جرّب تاني بعد دقيقة	The provider's model is under heavy load right now (temporary) — try again in a minute	The provider's model is under heavy load right now (temporary) — try again in a minute
+بقرا الملصق… {} ثانية	Reading the label… {0} seconds	Reading the label… {0} seconds
+بقرا الملصق… # ثانية	Reading the label… # seconds	Reading the label… # seconds
+ — لو المزوّد محلي (Ollama) ممكن ياخد لحد # دقايق. الأسرع: Gemini أو Claude (الإعدادات ← المحلّل الذكي ← مزوّد قراءة الملصقات).	, if the provider is local (Ollama) it can take up to # minutes. Faster: Gemini or Claude (Settings → AI analyst → label-reading provider).	, if the provider is local (Ollama) it can take up to # minutes. Faster: Gemini or Claude (Settings → AI analyst → label-reading provider).
+اتلغت القراءة.	Reading cancelled.	Reading cancelled.
+لو المزوّد محلي (Ollama) ممكن ياخد لحد # دقايق. الأسرع: Gemini أو Claude (الإعدادات ← المحلّل الذكي ← مزوّد قراءة الملصقات).	If the provider is local (Ollama) it can take up to # minutes. Faster: Gemini or Claude (Settings → AI analyst → label-reading provider).	If the provider is local (Ollama) it can take up to # minutes. Faster: Gemini or Claude (Settings → AI analyst → label-reading provider).

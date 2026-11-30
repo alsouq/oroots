@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-scXDTuUPHX+Fuz/HjjFwj3/MnlxbRypPxTxhaGbCg5Q=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jxZV4OyyZeP3YeLeGpzamXPK2KBYyiXTQPfR72lhwZI=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "d9719c9aa2d2";
+var I18N_DICT = {}; var I18N_VER = "c5ca8e3735fb";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -3055,7 +3055,7 @@ var I18N_DICT = {}; var I18N_VER = "d9719c9aa2d2";
   }
   /* ===== قراءة ملصق المبيد من صور (بالذكاء الصناعي على السيرفر) — بتملا الفورم وانت بتراجع وتحفظ ===== */
   function invFileToDataUrl(file){
-    return compressImageToBlob(file, 1800, 0.85).then(function(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsDataURL(blob); }); });
+    return compressImageToBlob(file, 1400, 0.8).then(function(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsDataURL(blob); }); });
   }
   function invLabelApply(d){
     var set = function(id, v){ var el = document.getElementById(id); if(el && v !== null && v !== undefined && String(v) !== '') el.value = v; };
@@ -3080,8 +3080,13 @@ var I18N_DICT = {}; var I18N_VER = "d9719c9aa2d2";
   }
   function invReadLabel(files){
     var out = document.getElementById('inv-label-out'), btn = document.getElementById('inv-label-btn');
-    if(!out) return; out.innerHTML = '<div class="hint">بقرا الملصق… (ممكن ياخد من ثواني لدقيقة)</div>'; if(btn) btn.disabled = true;
+    if(!out) return; if(btn) btn.disabled = true;
+    /* عدّاد وقت + إلغاء: القراءة بنموذج محلي بطيء ممكن تاخد دقايق، ولازم تشوف إنها شغّالة */
+    var t0 = Date.now(), cancelled = false, tick = null;
+    var paint = function(){ var s = Math.round((Date.now() - t0)/1000); out.innerHTML = '<div class="hint">بقرا الملصق… '+s+' ثانية</div>'+(s > 45 ? '<div class="hint">لو المزوّد محلي (Ollama) ممكن ياخد لحد 6 دقايق. الأسرع: Gemini أو Claude (الإعدادات ← المحلّل الذكي ← مزوّد قراءة الملصقات).</div>' : '')+'<button type="button" class="btn btn-ghost btn-sm" id="inv-label-cancel">إلغاء</button>'; var cb = document.getElementById('inv-label-cancel'); if(cb) cb.addEventListener('click', function(){ cancelled = true; clearInterval(tick); out.innerHTML = '<div class="hint">اتلغت القراءة.</div>'; if(btn) btn.disabled = false; }); };
+    paint(); tick = setInterval(paint, 1000);
     Promise.all(files.map(invFileToDataUrl)).then(function(imgs){ return firebase.__api('POST', '/ai/label', {images:imgs}, {timeoutMs:6*60*1000}); }).then(function(j){
+      clearInterval(tick); if(cancelled) return;
       if(btn) btn.disabled = false;
       if(!j || !j.ok){
         var er = j && j.error, msg = er === 'no-vision' ? 'النموذج المختار مش بيقرا الصور. من الإعدادات ← المحلّل الذكي اختار «مزوّد قراءة الملصقات» = Claude أو ChatGPT (أو نموذج رؤية على Ollama زي qwen2.5vl).' : er === 'not-ready' ? 'الذكاء الصناعي مش متظبّط. من الإعدادات ← المحلّل الذكي اختار مزوّد بنموذج بيقرا الصور (Claude أو ChatGPT).' : (er === 'daily-limit' ? 'وصلت الحد اليومي لقراءة الملصقات.' : 'تعذّرت قراءة الملصق'+(j && j.detail ? ': '+j.detail : '')+'. جرّب صورة أوضح.');
@@ -3093,7 +3098,7 @@ var I18N_DICT = {}; var I18N_VER = "d9719c9aa2d2";
         (unclear.length ? '<br>مش واضح: '+escH(unclear.join('، ')) : '')+
         ((d.phi||[]).length ? '<br>PHI على الملصق: '+escH(d.phi.map(function(x){ return (x.crops||[]).join('، ')+' = '+x.days+' يوم'; }).join(' — ')) : '')+
         (d.beeWarning ? '<br>تحذير النحل: '+escH(d.beeWarning) : '')+'</div>';
-    }).catch(function(e){ if(btn) btn.disabled = false; out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH('تعذّر: '+(e && e.message || ''))+'</div>'; });
+    }).catch(function(e){ clearInterval(tick); if(cancelled) return; if(btn) btn.disabled = false; out.innerHTML = '<div class="hint" style="color:var(--alert);">'+escH('تعذّر: '+aiErrText(e && e.code, e && e.message))+'</div>'; });
   }
   function saveInventoryItemRaw(item){
     if(db) return db.collection('inventory').doc(item.id).set(item);
