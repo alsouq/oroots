@@ -2,8 +2,21 @@
    بالهيدر x-goog-api-key. بيتفعّل لوحده لما عنوان المزوّد ينتهي بـ /v1beta/openai (يعني حد حاط عنوان Gemini المتوافق مع OpenAI). */
 'use strict';
 
-/* o: {baseUrl, apiKey, model, system, user, images, json, maxTokens, timeoutMs} → {text, model, usage, stop} */
+/* اسم الموديل ممكن يكون قايمة مفصولة بفواصل (gemini-3.5-flash, gemini-flash-latest, gemini-3.1-flash-lite):
+   لو الأول عليه ضغط (503/500) أو مش متاح (404) بنجرّب اللي بعده. */
 async function generate(o){
+  const models = String(o.model || '').split(',').map(x => x.trim()).filter(Boolean);
+  let last = null;
+  for(let i = 0; i < models.length; i++){
+    try{ return await generateOne(Object.assign({}, o, {model: models[i]})); }
+    catch(e){
+      last = e;
+      if(!(e.code === 'overloaded' || e.code === 'model') || i === models.length - 1) throw e;
+    }
+  }
+  throw last || Object.assign(new Error('model'), {code: 'model'});
+}
+async function generateOne(o){
   const root = String(o.baseUrl || '').replace(/\/+$/, '').replace(/\/openai$/, '');
   const model = String(o.model || '').replace(/^models\//, '');
   const url = root + '/models/' + encodeURIComponent(model) + ':generateContent';

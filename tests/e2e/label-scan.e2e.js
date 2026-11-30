@@ -54,6 +54,14 @@ run('المخزن: صوّر الملصق', async ({T, startServer, openPage, log
     await a.evaluate((u) => firebase.__api('POST', '/ai/config', {providers: {custom: {baseUrl: u}}}), 'http://127.0.0.1:' + busy.address().port + '/v1beta/openai');
     const t3 = await a.evaluate(() => firebase.__api('POST', '/ai/test', {provider: 'custom'}));
     T.ok(t3.ok && n503 === 3, '503 مرتين ثم نجاح: إعادة المحاولة التلقائية', {t3, n503}); busy.close();
+    // قايمة موديلات: الأول عليه ضغط دايم (503) والتاني متاح ← بيكمّل على التاني
+    const seen = []; const fb = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => { seen.push(q.url);
+      if(/gemini-busy/.test(q.url)){ r.writeHead(503, {'Content-Type': 'application/json'}); return r.end(JSON.stringify({error: {message: 'high demand'}})); }
+      r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: JSON.stringify(LABEL)}]}, finishReason: 'STOP'}]})); }); });
+    await new Promise(r => fb.listen(0, '127.0.0.1', r));
+    await a.evaluate((u) => firebase.__api('POST', '/ai/config', {providers: {custom: {baseUrl: u, model: 'gemini-busy, gemini-ok'}}}), 'http://127.0.0.1:' + fb.address().port + '/v1beta/openai');
+    const t5 = await a.evaluate((img) => firebase.__api('POST', '/ai/label', {images: [img]}, {timeoutMs: 6 * 60 * 1000}), png);
+    T.ok(t5.ok && seen.some(u => /gemini-ok/.test(u)), 'قايمة موديلات: الأول مشغول فاتجرّب التاني ونجح', {t5: t5.ok, seen}); fb.close();
     // مزوّد بطيء (22 ثانية: أطول من مهلة 20 ثانية القديمة للمتصفح): قراءة الملصق من الواجهة لازم تكمّل مش تقول «network»
     const slow = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => setTimeout(() => { r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify({candidates: [{content: {parts: [{text: JSON.stringify(LABEL)}]}, finishReason: 'STOP'}]})); }, 22000)); });
     await new Promise(r => slow.listen(0, '127.0.0.1', r));
