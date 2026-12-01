@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/nMXLTSFN0ld/YEDK+PGErk4gKHqSCpBd/YaCHdXkEM=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mLalV4kW9ysGGK+h6L103Wc8f/ZsZasY77jIfA4WcRA=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -14806,14 +14806,19 @@ var I18N_DICT = {}; var I18N_VER = "85a7f598922b";
       var hQty = all.filter(function(p){ return p.s === 'الكمية'; })[0], hWt = all.filter(function(p){ return p.s === 'الوزن'; })[0], hNo = all.filter(function(p){ return p.s === 'م'; })[0];
       if(!hQty || !hWt || !hNo) return;
       found = true;
-      var hy = Math.min(hQty.y, hWt.y, hNo.y), tot = all.filter(function(p){ return p.s === 'الإجمالي' || p.s === 'الاجمالي'; }).filter(function(p){ return p.y < hy; })[0];
+      /* صفوف «الإجمالي»: ممكن يبقى فيه صف إجمالي في نص الصفحة (بعد كل كام صنف) وصف في آخرها. الجدول بيكمّل لحد الأخير، والصفوف الوسطانية بتتخطّى */
+      var hy = Math.min(hQty.y, hWt.y, hNo.y), totals = all.filter(function(p){ return (p.s === 'الإجمالي' || p.s === 'الاجمالي') && p.y < hy; }).sort(function(a, b){ return a.y - b.y; });
+      var tot = totals[0], totalYs = totals.map(function(p){ return p.y; });   // tot = الأخير (الأوطى في الصفحة)
+      /* مناطق «كسر الورقة» جوه الصفحة: من صف الإجمالي الوسطاني لحد هيدر الجدول اللي بعده (فوتر الورقة + هيدر الورقة الجاية) — مش أصناف */
+      var hdrYs = all.filter(function(p){ return p.s === 'م' && Math.abs(cx(p) - cx(hNo)) < 12; }).map(function(p){ return p.y; }).sort(function(a, b){ return b - a; });
+      var skips = []; totals.slice(1).forEach(function(tp){ var nx = hdrYs.filter(function(y){ return y < tp.y; })[0]; skips.push([nx !== undefined ? nx - 4 : tp.y - 40, tp.y + 4]); });
       var bottom = tot ? tot.y : -1e9;
       if(tot){ var tn = all.filter(function(p){ return Math.abs(p.y - tot.y) < 4 && /^[\d.,]+$/.test(p.s); }).sort(function(a, b){ return cx(b) - cx(a); }); if(tn.length && grandQty === null) grandQty = impNum(tn[0].s); }
       var idx = all.filter(function(p){ return /^\d{1,3}$/.test(p.s) && cx(p) >= cx(hNo) - 10 && p.y < hy && p.y > bottom; }).sort(function(a, b){ return b.y - a.y; });
       var qC = cx(hQty), wC = cx(hWt);
       idx.forEach(function(ip, k){
         var top = k ? (idx[k-1].y + ip.y)/2 : hy, bot = k < idx.length-1 ? (ip.y + idx[k+1].y)/2 : (tot ? (ip.y + tot.y)/2 : ip.y - 30), qty = null, wt = null, nm = [];
-        all.filter(function(p){ return p !== ip && p.y < top && p.y >= bot && p.y > bottom; }).sort(function(a, b){ return (b.y - a.y) || (b.x0 - a.x0); }).forEach(function(p){
+        all.filter(function(p){ return p !== ip && p.y < top && p.y >= bot && p.y > bottom && !totalYs.some(function(ty){ return Math.abs(p.y - ty) < 4; }) && !skips.some(function(z){ return p.y >= z[0] && p.y <= z[1]; }); }).sort(function(a, b){ return (b.y - a.y) || (b.x0 - a.x0); }).forEach(function(p){
           var isNum = /^[\d.,]+$/.test(p.s), c = cx(p);
           if(isNum && Math.abs(c - qC) < 28 && Math.abs(c - qC) <= Math.abs(c - wC)) qty = impNum(p.s);
           else if(isNum && Math.abs(c - wC) < 28) wt = impNum(p.s);
