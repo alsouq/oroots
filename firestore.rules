@@ -158,6 +158,7 @@ service cloud.firestore {
       allow write: if hasProfile() && doc != 'users' && doc != 'cropNames' && (
         isAdmin() ||
         (doc == 'pipeMaps' && (canEditTab('harvest') || canEditTab('nursery'))) ||
+        (doc in ['bagCalc', 'bagWaste'] && canEditTab('quality')) ||
         (doc in ['nurseryPlans', 'nurseryTiles'] && canEditTab('nursery')) ||
         (doc == 'tankDims' && canEditTab('water'))
       );

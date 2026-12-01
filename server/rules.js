@@ -138,7 +138,7 @@ function makeRules(store, bootstrapAdmin){
       case 'aiReports': return del && isAdmin(a);   // السيرفر بس هو اللي بيكتب التقارير
       case 'settings':
         if(c.id === 'users' || c.id === 'cropNames') return isAdmin(a);
-        return hasProfile(a) && (isAdmin(a) || (c.id === 'pipeMaps' && (canEditTab(a, 'harvest') || canEditTab(a, 'nursery'))) || (['nurseryPlans', 'nurseryTiles'].indexOf(c.id) >= 0 && canEditTab(a, 'nursery')) || (c.id === 'tankDims' && canEditTab(a, 'water')));
+        return hasProfile(a) && (isAdmin(a) || (c.id === 'pipeMaps' && (canEditTab(a, 'harvest') || canEditTab(a, 'nursery'))) || ((c.id === 'bagCalc' || c.id === 'bagWaste') && canEditTab(a, 'quality')) || (['nurseryPlans', 'nurseryTiles'].indexOf(c.id) >= 0 && canEditTab(a, 'nursery')) || (c.id === 'tankDims' && canEditTab(a, 'water')));
       case 'nurseryHandovers':   // جرد المشتل وتسليم/تسلم: بيتكتب مرة، والمستلم بس يعتمد أو يعترض، ومفيش تعديل بعد كده. الحذف للمدير.
         if(del) return isAdmin(a);
         if(!hasProfile(a)) return false;

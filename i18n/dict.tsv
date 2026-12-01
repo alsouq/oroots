@@ -5755,3 +5755,85 @@ PHI من النت: {}	PHI from the web: {0}	PHI from the web: {0}
 الكجم = الحصاد المسجّل بالكجم والجرام. الحصاد بالقطعة أو الصندوق بيظهر في عموده لوحده (مش بيتحوّل لكجم).	Kg = harvest recorded in kg and grams. Harvest in pieces or boxes appears in its own column (not converted to kg).	Kg = harvest recorded in kg and grams. Harvest in pieces or boxes appears in its own column (not converted to kg).
 كل صوبة جابت كام من كل صنف (كجم)	What each greenhouse produced per crop (kg)	What each greenhouse produced per crop (kg)
 ملخص كل الصوب	All-greenhouses summary	Übersicht aller Gewächshäuser
+أقل من المطلوب	Less than required	Less than required
+مطابق	Matches	Matches
+{} جم ({}%)	{0} g ({1}%)	{0} g ({1}%)
+عدد الأكياس	Number of bags	Number of bags
+جم في الكيس	g per bag	g per bag
+الإجمالي جم	Total g	Total g
+المطلوب جم	Required g	Required g
+الفعلي جم	Actual g	Actual g
+الفاقد جم	Waste g	Waste g
+الفاقد %	Waste %	Waste %
+تم النسخ	Copied	Copied
+{}: {} جم (× {} = {})	{0}: {1} g (× {2} = {3})	{0}: {1} g (× {2} = {3})
+{}: {} جم{}	{0}: {1} g{2}	{0}: {1} g{2}
+من المكسات: {} جم	From mixes: {0} g	From mixes: {0} g
+{} ({} × {}): {} جم	{0} ({1} × {2}): {3} g	{0} ({1} × {2}): {3} g
+{}: {} جم	{0}: {1} g	{0}: {1} g
+ناقص {} جم	Short {0} g	Short {0} g
+الفعلي {} جم — {}	Actual {0} g — {1}	Actual {0} g — {1}
+أصناف أخرى: {}	Other items: {0}	Other items: {0}
+{} ({} {}): {} جم	{0} ({1} {2}): {3} g	{0} ({1} {2}): {3} g
+عدد الورد في العلبة	Flowers per box	Flowers per box
+ورقات كل علبة ورد	Leaves per flower box	Leaves per flower box
+ورقات علبة Flower Leafs	Leaves in a Flower Leafs box	Leaves in a Flower Leafs box
+كوين في علبة المكس	Queen in a mix box	Queen in a mix box
+ماري جولد في علبة المكس	Mari Gold in a mix box	Mari Gold in a mix box
+الورد والورقات	Flowers and leaves	Flowers and leaves
+{} وردة	{0} flowers	{0} flowers
+إجمالي الورد ({} علبة)	Total flowers ({0} boxes)	Total flowers ({0} boxes)
+إجمالي الورقات	Total leaves	Total leaves
+{} ورقة	{0} leaves	{0} leaves
+مفيش علب ورد في طلبات اليوم (الأصناف: Edible Flower Mix / Queen / Borage / Mari Gold و Flower Leafs).	No flower boxes in today's orders (items: Edible Flower Mix / Queen / Borage / Mari Gold and Flower Leafs).	No flower boxes in today's orders (items: Edible Flower Mix / Queen / Borage / Mari Gold and Flower Leafs).
+كل الأوردر	Whole order	Whole order
+{} {} إلى {}	{0} {1} to {2}	{0} {1} to {2}
+تعديل النسب{}	Adjust ratios{0}	Adjust ratios{0}
+مثلاً: قلّل لولو روسو #% والفرق يتوزع على باقي مكونات كل كيس بنسبة أوزانها — فوزن الكيس ما بيتغيّرش. التعديل بيأثر على كل الحسابات (الكميات، التوقّع، الفرز).	E.g. reduce Lollo Rosso by #% and the difference is spread over the other ingredients of each bag in proportion to their weights — the bag weight does not change. The adjustment affects all calculations (quantities, forecast, sorting).	E.g. reduce Lollo Rosso by #% and the difference is spread over the other ingredients of each bag in proportion to their weights — the bag weight does not change. The adjustment affects all calculations (quantities, forecast, sorting).
+({} مفعّل)	({0} active)	({0} active)
+كيس أو مجموعة أكياس	A bag or a group of bags	A bag or a group of bags
+تقليل / زيادة	Reduce / increase	Reduce / increase
+تقليل	Reduce	Reduce
+النسبة %	Percent %	Percent %
+＋ ضيف تعديل	＋ Add adjustment	＋ Add adjustment
+{} {}% في {}	{0} {1}% in {2}	{0} {1}% in {2}
+طلبات اليوم المختار كلها	All orders of the selected day	All orders of the selected day
+مقارنة أوردرين	Compare two orders	Compare two orders
+الأول	First	First
+الثاني	Second	Second
+قارن	Compare	Compare
+مفيش بيانات للمقارنة.	No data to compare.	No data to compare.
+تقرير الفاقد (المسحوب فعليًا مقابل المطلوب)	Waste report (actually withdrawn vs required)	Waste report (actually withdrawn vs required)
+فعلي	Actual	Actual
+الإجمالي ({} يوم)	Total ({0} days)	Total ({0} days)
+لسه ما سجلتش فاقد في الفترة دي. الفاقد بيتسجل من عمود «الفعلي المسحوب» في جدول الكميات.	No waste recorded in this period yet. Waste is recorded from the «Actual withdrawn» column in the quantities table.	No waste recorded in this period yet. Waste is recorded from the «Actual withdrawn» column in the quantities table.
+الأسعار (جنيه للكيلو)	Prices (EGP per kg)	Prices (EGP per kg)
+حاسبة الأكياس	Bag calculator	Bag calculator
+كل طلبات اليوم ({})	All orders of the day ({0})	All orders of the day ({0})
+التعبئة (وصفة كل كيس)	Packing (recipe of each bag)	Packing (recipe of each bag)
+أكياس المكسات	Mix bags	Mix bags
+الوزن الكلي للأصناف	Total weight of ingredients	Total weight of ingredients
+التكلفة التقديرية	Estimated cost	Estimated cost
+جنيه	EGP	EGP
+مفيش مكونات محسوبة لطلبات اليوم ده. اكتب الطلبات من تاب «الطلبات»، ولازم الصنف يكون ميكس له وصفة أو صنف منفرد مربوط بمكوّن (الإعدادات ← أصناف الطلبات).	No ingredients calculated for this day's orders. Enter the orders in the «Orders» tab; the item must be a mix with a recipe or a single item linked to an ingredient (Settings → Order products).	No ingredients calculated for this day's orders. Enter the orders in the «Orders» tab; the item must be a mix with a recipe or a single item linked to an ingredient (Settings → Order products).
+{} — {} كيس	{0} — {1} bags	{0} — {1} bags
+× الأكياس	× bags	× bags
+وزن الكيس	Bag weight	Bag weight
+تكلفة الكيس	Bag cost	Bag cost
+{} جنيه	{0} EGP	{0} EGP
+مفيش أكياس مكسات في طلبات اليوم.	No mix bags in today's orders.	No mix bags in today's orders.
+ناقص {} جم عن الحصاد المسجل	Short {0} g vs the recorded harvest	Short {0} g vs the recorded harvest
+قلّل {}% من نسبته في المكسات	Reduce its share in the mixes by {0}%	Reduce its share in the mixes by {0}%
+الفعلي المسحوب (جم)	Actual withdrawn (g)	Actual withdrawn (g)
+إجمالي الفاقد:	Total waste:	Total waste:
+سجّل الحصاد في تاب الحصاد عشان تعرف مصدر كل كمية (بيتوزّع على الصوب والأنظمة).	Record the harvest in the Harvest tab to know the source of each quantity (it is spread over greenhouses and systems).	Record the harvest in the Harvest tab to know the source of each quantity (it is spread over greenhouses and systems).
+أصناف أخرى في الأوردر	Other items in the order	Other items in the order
+{} {} = {} جم	{0} {1} = {2} g	{0} {1} = {2} g
+نسخ القائمة	Copy the list	Copy the list
+نسخ لـ Excel	Copy for Excel	Copy for Excel
+تنزيل CSV	Download CSV	Download CSV
+طلبات يوم {}	Orders of {0}	Orders of {0}
+اتضاف تعديل نسبة: {} -{}%	Ratio adjustment added: {0} -{1}%	Ratio adjustment added: {0} -{1}%
+اكتب النسبة	Enter the percent	Enter the percent
+اختار كيس واحد على الأقل	Choose at least one bag	Choose at least one bag
+اتضاف التعديل	Adjustment added	Adjustment added

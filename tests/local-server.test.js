@@ -235,6 +235,15 @@ fs.mkdirSync(cfg.publicDir, {recursive: true}); fs.writeFileSync(path.join(cfg.p
   assert.strictEqual((await w(NW, dimDoc)).status, 403, 'من غير صلاحية مياه لأ');
   assert.strictEqual((await w(NW, [{op: 'set', path: 'waterFills/f2', data: {id: 'f2'}}])).status, 403);
 
+  // حاسبة الأكياس: إعداداتها وسجل الفاقد بتتكتب بصلاحية «الجودة» (مش المدير بس)
+  await call('POST', '/api/auth/create', {email: 'qual@farm.com', password: 'secret1'}, A);
+  await w(A, [{op: 'set', path: 'roles/qual@farm.com', data: {role: 'employee', perms: {quality: 'edit'}}}]);
+  const QL = (await call('POST', '/api/auth/login', {email: 'qual@farm.com', password: 'secret1'})).j.token;
+  assert.strictEqual((await w(QL, [{op: 'set', path: 'settings/bagCalc', data: {adj: [], pr: {}, pc: {}, fl: {n: 12}}}])).status, 200, 'موظف الجودة يحفظ إعدادات حاسبة الأكياس');
+  assert.strictEqual((await w(QL, [{op: 'set', path: 'settings/bagWaste', data: {days: {}}}])).status, 200, 'وسجل الفاقد');
+  assert.strictEqual((await w(NW, [{op: 'set', path: 'settings/bagCalc', data: {adj: []}}])).status, 403, 'من غير صلاحية جودة لأ');
+  assert.strictEqual((await w(NW, [{op: 'set', path: 'settings/bagWaste', data: {days: {}}}])).status, 403);
+
   // المراقبة: /api/health بيقول لو فيه مشكلة، والمدير بيوصله إشعار مرة واحدة في اليوم
   let hl = await fetch(base + '/api/health'); assert.strictEqual(hl.status, 200); assert.deepStrictEqual((await hl.json()).issues, []);
   app.store.kvSet('backupError', {at: Date.now() + 1, msg: 'ENOSPC: no space left on device'});

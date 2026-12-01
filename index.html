@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mLalV4kW9ysGGK+h6L103Wc8f/ZsZasY77jIfA4WcRA=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GdyeHTxwjmQlQwu4mjjauU7OPUGI05GhJHuAQezY21Q=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "85a7f598922b";
+var I18N_DICT = {}; var I18N_VER = "bc0406e31f5d";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -13087,9 +13087,9 @@ var I18N_DICT = {}; var I18N_VER = "85a7f598922b";
       var p = orderProductByName(it.product), q = parseFloat(it.required) || 0, u = it.unit || 'kg';
       if(!p || !(q>0)) return;
       if(p.kind==='mix' && p.recipe){
-        var rk = Object.keys(p.recipe), rsum = rk.reduce(function(s,k){ return s + (parseFloat(p.recipe[k])||0); }, 0);
+        var rec = bcEff(p), rk = Object.keys(rec), rsum = rk.reduce(function(s,k){ return s + (parseFloat(rec[k])||0); }, 0);   // الوصفة بعد «تعديل النسب»
         var bags = (u==='kg') ? (rsum>0 ? q*1000/rsum : 0) : q;
-        rk.forEach(function(k){ var per = parseFloat(p.recipe[k])||0; if(per>0) add(k, bags*per, p.name, bags, per); });
+        rk.forEach(function(k){ var per = parseFloat(rec[k])||0; if(per>0) add(k, bags*per, p.name, bags, per); });
       } else if(p.kind==='single'){
         var w = parseFloat(p.w)||0, grams = (u==='kg') ? q*1000 : q*w, mk = Object.keys(p.map||{});
         if(!mk.length){ other.push({name:p.name, qty:q, unit:u, grams:grams}); }
@@ -13109,6 +13109,255 @@ var I18N_DICT = {}; var I18N_VER = "85a7f598922b";
     var oth = r.other.length ? '<div class="hint" style="margin:6px 0;">أصناف بدون ربط بمكوّن: '+r.other.map(function(x){ return escH(x.name)+' ('+opFmt(x.qty)+' '+(Q_UNITS[x.unit]||'')+' = '+opFmt(x.grams)+' جم)'; }).join('، ')+'</div>' : '';
     return '<details class="q-ing"'+(attrs||'')+(open?' open':'')+' style="margin:6px 0;"><summary style="cursor:pointer;font-weight:600;">'+title+'</summary>'+
       (ks.length ? '<div class="table-wrap cropref-wrap"><table><thead><tr><th>الصنف</th><th>الإجمالي</th><th>من إيه</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '')+oth+'</details>';
+  }
+  /* ===== 🧮 حاسبة الأكياس (منقولة من «حاسبة مكونات الأكياس»): جرامات كل صنف لطلبات يوم، تعديل النسب، توزيع الحصاد، الفاقد، التكلفة، التصدير، المقارنة، الورد ===== */
+  var bagCfg = {adj:[], pr:{}, pc:{}, fl:{n:12, lf:10, lo:2, mq:6, mm:6}}, bagWaste = {};
+  var bcDay = '', bcView = 'ing', bcOrder = '', bcCmpA = 'day', bcCmpB = '', bcCmpOut = '', bcWrange = '30', bcTimers = {};
+  function bcN(v){ return Math.max(0, parseFloat(v) || 0); }
+  function bcSaveCfg(){
+    if(!db){ renderAll(); return Promise.resolve(); }
+    return db.doc('settings/bagCalc').set({adj:bagCfg.adj, pr:bagCfg.pr, pc:bagCfg.pc, fl:bagCfg.fl});
+  }
+  function bcSaveWaste(){
+    var ks = Object.keys(bagWaste).sort(); while(ks.length > 200){ delete bagWaste[ks.shift()]; }   // آخر 200 يوم بس
+    return db ? db.doc('settings/bagWaste').set({days:bagWaste}) : Promise.resolve();
+  }
+  function bcDebounce(key, fn, ms){ clearTimeout(bcTimers[key]); bcTimers[key] = setTimeout(fn, ms || 700); }
+  /* وصفة الكيس بعد «تعديل النسب»: الفرق بيتوزع على باقي المكونات بنسبة أوزانها، فوزن الكيس ما بيتغيّرش */
+  function bcEff(p){
+    var r = (p && p.recipe) || {}, tot = 0, o = 0, na = 0, hit = false, A = {}, k, rv = (bagCfg.adj || []).slice().reverse();
+    for(k in r) tot += parseFloat(r[k]) || 0;
+    for(k in r){
+      var kk = cropKey(k), a = rv.filter(function(x){ return cropKey(x.ing) === kk && Array.isArray(x.pid) && x.pid.indexOf(p.id) >= 0; })[0] || rv.filter(function(x){ return cropKey(x.ing) === kk && x.pid === 'all'; })[0], rk = parseFloat(r[k]) || 0;
+      if(a){ A[k] = rk*(1 + a.pct/100); na += A[k]; hit = true; } else o += rk;
+    }
+    if(!hit) return r;
+    var kf = o > 0 ? Math.max(0, (tot - na)/o) : 1, out = {};
+    for(k in r) out[k] = (k in A) ? A[k] : (parseFloat(r[k]) || 0)*kf;
+    return out;
+  }
+  function bcItems(day, orderId){
+    var items = []; qOrders.forEach(function(o){ if(o.date === day && (!orderId || o.id === orderId)) items = items.concat(o.items || []); }); return items;
+  }
+  function bcCompute(items, day){
+    var r = orderCalc(items), bags = 0, mixes = {};
+    (items || []).forEach(function(it){
+      var p = orderProductByName(it.product), q = parseFloat(it.required) || 0, u = it.unit || 'kg';
+      if(!p || !(q > 0) || p.kind !== 'mix' || !p.recipe) return;
+      var rec = bcEff(p), rsum = Object.keys(rec).reduce(function(s, k){ return s + (parseFloat(rec[k]) || 0); }, 0), b = (u === 'kg') ? (rsum > 0 ? q*1000/rsum : 0) : q;
+      bags += b; var m = mixes[p.id] || (mixes[p.id] = {p:p, bags:0}); m.bags += b;
+    });
+    var hv = harvestLog.filter(function(h){ return String(h.ts || '').slice(0, 10) === day; });
+    var ings = Object.keys(r.ing).map(function(name){
+      var o = r.ing[name], mixG = 0, singles = [];
+      Object.keys(o.src).forEach(function(s){ var e = o.src[s], p = orderProductByName(s), g = e.qty*e.per; if(p && p.kind === 'mix') mixG += g; else singles.push({name:s, qty:e.qty, per:e.per, g:g}); });
+      var rem = o.total, lines = [];
+      hv.filter(function(h){ return cropKey(h.cropName) === cropKey(name); }).forEach(function(h){
+        var kg = hvKgOf(h); if(kg === null) return; var take = Math.min(kg*1000, rem);
+        if(take > 0){ var sy = getSystem(h.systemId); lines.push({label: hvGhOf(h)+(sy ? ' — '+(sy.name || h.systemId) : ''), g: take}); rem -= take; }
+      });
+      return {name:name, total:o.total, mixG:mixG, singles:singles, lines:lines, short:rem};
+    }).sort(function(a, b){ return a.name.localeCompare(b.name, 'ar'); });
+    return {ings:ings, other:r.other, bags:bags, mixes:mixes, all:ings.reduce(function(s, i){ return s + i.total; }, 0), hasHv: hv.length > 0};
+  }
+  function bcCost(c){
+    var s = 0; c.ings.forEach(function(i){ s += i.total*(bagCfg.pr[i.name] || 0)/1000; });
+    c.other.forEach(function(x){ var p = orderProductByName(x.name); s += x.grams*((p && bagCfg.pc[p.id]) || 0)/1000; });
+    return s;
+  }
+  function bcBagCost(rec){ return Object.keys(rec).reduce(function(a, k){ return a + (parseFloat(rec[k]) || 0)*(bagCfg.pr[k] || 0)/1000; }, 0); }
+  function bcWtxt(need, a){
+    if(a === undefined || a === '' || a === null) return '';
+    var d = +a - need, pc = need > 0 ? d/need*100 : 0;
+    return (d > 0 ? 'فاقد ' : (d < 0 ? 'أقل من المطلوب ' : 'مطابق '))+(d ? opFmt(Math.abs(d))+' جم ('+(Math.round(Math.abs(pc)*10)/10)+'٪)' : '');
+  }
+  function bcExportRows(c){
+    if(bcView === 'pk'){
+      var out = [['المنتج', 'عدد الأكياس', 'الصنف', 'جم في الكيس', 'الإجمالي جم']];
+      Object.keys(c.mixes).forEach(function(id){ var m = c.mixes[id], e = bcEff(m.p); Object.keys(e).filter(function(k){ return e[k] > 0; }).forEach(function(k){ out.push([m.p.name, Math.round(m.bags*10)/10, k, Math.round(e[k]*10)/10, Math.round(e[k]*m.bags)]); }); });
+      return out;
+    }
+    var w = bagWaste[bcDay] || {}, rows = [['الصنف', 'المطلوب جم', 'الفعلي جم', 'الفاقد جم', 'الفاقد ٪', 'التكلفة']];
+    c.ings.forEach(function(i){ var a = (w[i.name] || {}).a, h = a !== undefined && a !== ''; rows.push([i.name, Math.round(i.total), h ? a : '', h ? Math.round(a - i.total) : '', (h && i.total) ? Math.round((a - i.total)/i.total*1000)/10 : '', bagCfg.pr[i.name] ? Math.round(i.total*bagCfg.pr[i.name])/1000 : '']); });
+    c.other.forEach(function(x){ var p = orderProductByName(x.name), pr = (p && bagCfg.pc[p.id]) || 0; rows.push([x.name, Math.round(x.grams), '', '', '', pr ? Math.round(x.grams*pr)/1000 : '']); });
+    return rows;
+  }
+  function bcCopy(str, btn){
+    var lab = btn.textContent, ok = function(){ btn.textContent = 'تم النسخ'; setTimeout(function(){ btn.textContent = lab; }, 1500); };
+    var fb = function(){ var a = document.createElement('textarea'); a.value = str; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); ok(); }catch(e){} a.remove(); };
+    try{ navigator.clipboard.writeText(str).then(ok, fb); }catch(e){ fb(); }
+  }
+  function bcTextList(c){
+    var w = bagWaste[bcDay] || {};
+    if(bcView === 'pk') return Object.keys(c.mixes).map(function(id){ var m = c.mixes[id], e = bcEff(m.p); return m.p.name+' × '+opFmt(m.bags)+'\n'+Object.keys(e).filter(function(k){ return e[k] > 0; }).map(function(k){ return '   '+k+': '+opFmt(e[k])+' جم (× '+opFmt(m.bags)+' = '+opFmt(e[k]*m.bags)+')'; }).join('\n'); }).join('\n');
+    return c.ings.map(function(i){
+      var a = (w[i.name] || {}).a;
+      return i.name+': '+opFmt(i.total)+' جم'+(i.mixG > 0 ? '\n   من المكسات: '+opFmt(i.mixG)+' جم' : '')+i.singles.map(function(s){ return '\n   '+s.name+' ('+opFmt(s.qty)+' × '+opFmt(s.per)+'): '+opFmt(s.g)+' جم'; }).join('')+i.lines.map(function(l){ return '\n   '+l.label+': '+opFmt(l.g)+' جم'; }).join('')+(c.hasHv && i.short > 0.05 ? '\n   ناقص '+opFmt(i.short)+' جم' : '')+((a !== undefined && a !== '') ? '\n   الفعلي '+opFmt(+a)+' جم — '+bcWtxt(i.total, a) : '');
+    }).join('\n')+(c.other.length ? '\n\nأصناف أخرى:\n'+c.other.map(function(x){ return x.name+' ('+opFmt(x.qty)+' '+(Q_UNITS[x.unit] || '')+'): '+opFmt(x.grams)+' جم'; }).join('\n') : '');
+  }
+  /* الورد: عدد الورد والورقات من علب الورد في الطلب */
+  var BC_FLOWERS = [['mix', /edible flower \(mix\)|ورد مكس/i], ['queen', /queen|كوين/i], ['borage', /borage|بوراج/i], ['mari', /mari ?gold|مارى جولد|ماري جولد/i], ['leaf', /^flower leafs$|^ورق ورد$/i]];
+  function bcFlowerCounts(items){
+    var q = {mix:0, queen:0, borage:0, mari:0, leaf:0};
+    (items || []).forEach(function(it){ var n = String(it.product || '').trim(), v = parseFloat(it.required) || 0; if(!(v > 0) || it.unit === 'kg') return; BC_FLOWERS.forEach(function(f){ if(f[1].test(n)) q[f[0]] += v; }); });
+    return q;
+  }
+  function bcFlowersHtml(items){
+    var q = bcFlowerCounts(items), F = bagCfg.fl, edit = canEdit('quality');
+    var Q = q.queen*F.n + q.mix*F.mq, M = q.mari*F.n + q.mix*F.mm, B = q.borage*F.n, boxes = q.mix + q.queen + q.borage + q.mari, L = q.leaf*F.lf + boxes*F.lo;
+    var set = [['n', 'عدد الورد في العلبة'], ['lo', 'ورقات كل علبة ورد'], ['lf', 'ورقات علبة Flower Leafs'], ['mq', 'كوين في علبة المكس'], ['mm', 'ماري جولد في علبة المكس']];
+    return '<details class="chart-card" style="margin:12px 0;"><summary style="cursor:pointer;font-weight:700;">🌸 الورد والورقات</summary>'+
+      ((boxes || q.leaf) ? '<div class="table-wrap"><table><tbody>'+
+        '<tr><td>ورد كوين</td><td class="num">'+opFmt(Q)+' وردة</td></tr><tr><td>ورد ماري جولد</td><td class="num">'+opFmt(M)+' وردة</td></tr><tr><td>ورد بوراج</td><td class="num">'+opFmt(B)+' وردة</td></tr>'+
+        '<tr><td><strong>إجمالي الورد ('+boxes+' علبة)</strong></td><td class="num"><strong>'+opFmt(Q + M + B)+' وردة</strong></td></tr>'+
+        '<tr><td><strong>إجمالي الورقات</strong></td><td class="num"><strong>'+opFmt(L)+' ورقة</strong></td></tr></tbody></table></div>' : '<p class="empty-note">مفيش علب ورد في طلبات اليوم (الأصناف: Edible Flower Mix / Queen / Borage / Mari Gold و Flower Leafs).</p>')+
+      '<div class="form-grid" style="margin-top:8px;">'+set.map(function(s){ return '<div class="field-sm"><label>'+s[1]+'</label><input type="number" class="ltr bc-fl" data-k="'+s[0]+'" min="0" value="'+escH(F[s[0]])+'"'+(edit ? '' : ' disabled')+'></div>'; }).join('')+'</div></details>';
+  }
+  function bcAdjHtml(c){
+    var edit = canEdit('quality'), ingNames = {}, mixes = orderProducts.filter(function(p){ return p.kind === 'mix' && p.recipe; });
+    mixes.forEach(function(p){ Object.keys(p.recipe).forEach(function(k){ ingNames[k] = 1; }); });
+    var ks = Object.keys(ingNames).sort(function(a, b){ return a.localeCompare(b, 'ar'); });
+    var scope = function(a){ return a.pid === 'all' ? 'كل الأوردر' : a.pid.map(function(id){ var p = orderProducts.filter(function(x){ return x.id === id; })[0]; return p ? p.name : id; }).join('، '); };
+    var imp = mixes.map(function(p){ var r = p.recipe, e = bcEff(p), ch = Object.keys(r).filter(function(k){ return Math.abs(e[k] - r[k]) > 0.05; }).map(function(k){ return k+' '+opFmt(r[k])+' إلى '+opFmt(e[k]); }); return ch.length ? '<div class="hint" style="margin:2px 0;">'+escH(p.name)+': '+escH(ch.join('، '))+'</div>' : ''; }).join('');
+    return '<details class="chart-card" style="margin:12px 0;"'+(bagCfg.adj.length ? ' open' : '')+'><summary style="cursor:pointer;font-weight:700;">⚖️ تعديل النسب'+(bagCfg.adj.length ? ' ('+bagCfg.adj.length+' مفعّل)' : '')+'</summary>'+
+      '<p class="hint">مثلاً: قلّل لولو روسو 20٪ والفرق يتوزع على باقي مكونات كل كيس بنسبة أوزانها — فوزن الكيس ما بيتغيّرش. التعديل بيأثر على كل الحسابات (الكميات، التوقّع، الفرز).</p>'+
+      (edit ? '<div class="form-grid"><div class="field-sm"><label>الصنف</label><select id="bc-adj-ing">'+ks.map(function(k){ return '<option>'+escH(k)+'</option>'; }).join('')+'</select></div>'+
+        '<div class="field-sm"><label>على</label><select id="bc-adj-scope"><option value="all">كل الأوردر</option><option value="sel">كيس أو مجموعة أكياس</option></select></div>'+
+        '<div class="field-sm"><label>تقليل / زيادة</label><select id="bc-adj-dir"><option value="-1">تقليل</option><option value="1">زيادة</option></select></div>'+
+        '<div class="field-sm"><label>النسبة ٪</label><input type="number" id="bc-adj-pct" class="ltr" min="0" max="100" step="any"></div>'+
+        '<div class="field-sm full" id="bc-adj-sel" hidden style="display:none;">'+mixes.map(function(p){ return '<label style="display:inline-flex;gap:4px;align-items:center;margin-inline-end:10px;font-weight:400;"><input type="checkbox" class="bc-adj-mix" value="'+escH(p.id)+'" style="width:auto;"> '+escH(p.name)+'</label>'; }).join('')+'</div></div>'+
+        '<div class="form-actions"><button type="button" class="btn btn-primary btn-sm" id="bc-adj-add">＋ ضيف تعديل</button></div>' : '')+
+      (bagCfg.adj.length ? '<div class="table-wrap"><table><tbody>'+bagCfg.adj.map(function(a){ return '<tr><td><strong>'+escH(a.ing)+'</strong><div class="hint" style="margin:0;">'+(a.pct < 0 ? 'تقليل' : 'زيادة')+' '+Math.abs(a.pct)+'٪ في '+escH(scope(a))+'</div></td><td>'+(edit ? '<button type="button" class="del-btn bc-adj-del" data-id="'+escH(a.id)+'" title="حذف">✕</button>' : '')+'</td></tr>'; }).join('')+'</tbody></table></div>'+(imp ? '<div style="margin-top:6px;">'+imp+'</div>' : '') : '')+'</details>';
+  }
+  function bcCmpOptions(){
+    var o = '<option value="day">طلبات اليوم المختار كلها</option>'+qOrders.slice().sort(function(a, b){ return String(b.date||'').localeCompare(String(a.date||'')); }).slice(0, 60).map(function(x){ return '<option value="'+escH(x.id)+'">'+escH(qOrderLabel(x))+' ('+escH(x.date||'')+')</option>'; }).join('');
+    var sel = function(v){ return o.replace('value="'+v+'"', 'value="'+v+'" selected'); };
+    return [sel(bcCmpA), sel(bcCmpB || 'day')];
+  }
+  function bcTotals(items){ var r = orderCalc(items), m = {}; Object.keys(r.ing).forEach(function(k){ m[k] = r.ing[k].total; }); r.other.forEach(function(x){ m[x.name] = (m[x.name] || 0) + x.grams; }); return m; }
+  function bcCompareHtml(){
+    var os = bcCmpOptions();
+    return '<details class="chart-card" style="margin:12px 0;"><summary style="cursor:pointer;font-weight:700;">🔀 مقارنة أوردرين</summary>'+
+      '<div class="form-grid"><div class="field-sm"><label>الأول</label><select id="bc-cmp-a">'+os[0]+'</select></div><div class="field-sm"><label>الثاني</label><select id="bc-cmp-b">'+os[1]+'</select></div></div>'+
+      '<div class="form-actions"><button type="button" class="btn btn-primary btn-sm" id="bc-cmp-go">قارن</button></div><div id="bc-cmp-out">'+bcCmpOut+'</div></details>';
+  }
+  function bcCmpDo(){
+    var get = function(v){ return v === 'day' ? bcItems(bcDay, '') : ((qOrderById(v) || {}).items || []); };
+    var A = bcTotals(get(bcCmpA)), B = bcTotals(get(bcCmpB || 'day'));
+    var ks = Object.keys(Object.assign({}, A, B)).map(function(k){ return [k, A[k] || 0, B[k] || 0, (B[k] || 0) - (A[k] || 0)]; }).sort(function(a, b){ return Math.abs(b[3]) - Math.abs(a[3]); });
+    bcCmpOut = ks.length ? '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الأول</th><th>الثاني</th><th>الفرق</th></tr></thead><tbody>'+ks.map(function(r){ return '<tr><td>'+escH(r[0])+'</td><td class="num">'+opFmt(r[1])+'</td><td class="num">'+opFmt(r[2])+'</td><td class="num" style="color:var(--'+(r[3] > 0 ? 'alert' : (r[3] < 0 ? 'good' : 'muted'))+');font-weight:700;">'+(r[3] > 0 ? '+' : '')+opFmt(r[3])+'</td></tr>'; }).join('')+'</tbody></table></div>' : '<p class="hint">مفيش بيانات للمقارنة.</p>';
+  }
+  function bcWasteReportHtml(){
+    var cut = bcWrange === 'all' ? '' : planAddDays(todayStr(), -(parseInt(bcWrange, 10) || 30)), T = {}, days = 0;
+    Object.keys(bagWaste).sort().forEach(function(d){ if(d < cut) return; var any = false; Object.keys(bagWaste[d] || {}).forEach(function(k){ var e = bagWaste[d][k]; if(!e || e.n === undefined) return; T[k] = T[k] || {n:0, a:0}; T[k].n += +e.n; T[k].a += +e.a; any = true; }); if(any) days++; });
+    var rows = Object.keys(T).map(function(k){ return [k, T[k].n, T[k].a, T[k].a - T[k].n, T[k].n ? (T[k].a - T[k].n)/T[k].n*100 : 0]; }).sort(function(a, b){ return b[4] - a[4]; });
+    var tn = rows.reduce(function(a, r){ return a + r[1]; }, 0), td = rows.reduce(function(a, r){ return a + r[3]; }, 0);
+    var sel = ['7', '30', 'all'].map(function(v){ return '<option value="'+v+'"'+(bcWrange === v ? ' selected' : '')+'>'+(v === 'all' ? 'الكل' : 'آخر '+v+' يوم')+'</option>'; }).join('');
+    return '<details class="chart-card" style="margin:12px 0;"><summary style="cursor:pointer;font-weight:700;">📉 تقرير الفاقد (المسحوب فعليًا مقابل المطلوب)</summary><div class="field-sm" style="max-width:200px;"><select id="bc-wrange">'+sel+'</select></div>'+
+      (rows.length ? '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>مطلوب</th><th>فعلي</th><th>الفرق</th></tr></thead><tbody>'+rows.map(function(r){ return '<tr><td><strong>'+escH(r[0])+'</strong></td><td class="num">'+opFmt(r[1])+'</td><td class="num">'+opFmt(r[2])+'</td><td class="num" style="color:var(--'+(r[3] > 0 ? 'alert' : 'good')+');font-weight:700;">'+(r[3] > 0 ? '+' : '')+opFmt(r[3])+' جم ('+(Math.round(r[4]*10)/10)+'٪)</td></tr>'; }).join('')+
+        '<tr><td><strong>الإجمالي ('+days+' يوم)</strong></td><td colspan="2"></td><td class="num"><strong>'+(td > 0 ? '+' : '')+opFmt(td)+' جم ('+(tn ? Math.round(td/tn*1000)/10 : 0)+'٪)</strong></td></tr></tbody></table></div>' : '<p class="hint">لسه ما سجلتش فاقد في الفترة دي. الفاقد بيتسجل من عمود «الفعلي المسحوب» في جدول الكميات.</p>')+'</details>';
+  }
+  function bcPricesHtml(){
+    var edit = canEdit('quality'), ing = {}, singles = [];
+    orderProducts.forEach(function(p){ Object.keys(p.recipe || {}).forEach(function(k){ ing[k] = 1; }); Object.keys(p.map || {}).forEach(function(k){ ing[k] = 1; }); if(p.kind === 'single' && !Object.keys(p.map || {}).length) singles.push(p); });
+    var ks = Object.keys(ing).sort(function(a, b){ return a.localeCompare(b, 'ar'); });
+    var row = function(nm, attr, v){ return '<tr><td><strong>'+escH(nm)+'</strong></td><td><input type="number" class="ltr bc-price" '+attr+' min="0" step="any" value="'+escH(v === undefined ? '' : v)+'" placeholder="0" style="width:90px;"'+(edit ? '' : ' disabled')+'></td></tr>'; };
+    return '<details class="chart-card" style="margin:12px 0;"><summary style="cursor:pointer;font-weight:700;">💰 الأسعار (جنيه للكيلو)</summary><div class="table-wrap"><table><tbody>'+
+      ks.map(function(k){ return row(k, 'data-pi="'+escH(k)+'"', bagCfg.pr[k]); }).join('')+singles.map(function(p){ return row(p.name, 'data-pc="'+escH(p.id)+'"', bagCfg.pc[p.id]); }).join('')+'</tbody></table></div></details>';
+  }
+  function qCalcViewHtml(){
+    if(!bcDay) bcDay = todayStr();
+    var edit = canEdit('quality'), dayOrders = qOrders.filter(function(o){ return o.date === bcDay; });
+    if(bcOrder && !dayOrders.some(function(o){ return o.id === bcOrder; })) bcOrder = '';
+    var items = bcItems(bcDay, bcOrder), c = bcCompute(items, bcDay), w = bagWaste[bcDay] || {}, cost = bcCost(c);
+    var head = '<div class="chart-card" style="margin-bottom:12px;"><h2 class="section-title" style="margin-top:0;">🧮 حاسبة الأكياس</h2>'+
+      '<div class="form-grid"><div class="field-sm"><label>تاريخ الطلبات</label><input type="date" class="ltr" id="bc-day" value="'+escH(bcDay)+'"></div>'+
+      '<div class="field-sm"><label>الطلب</label><select id="bc-order"><option value="">كل طلبات اليوم ('+dayOrders.length+')</option>'+dayOrders.map(function(o){ return '<option value="'+escH(o.id)+'"'+(o.id === bcOrder ? ' selected' : '')+'>'+escH(qOrderLabel(o))+'</option>'; }).join('')+'</select></div></div>'+
+      '<div class="climate-stats">'+climateStatChip('أكياس المكسات', opFmt(c.bags), 'كيس')+climateStatChip('الوزن الكلي للأصناف', opFmt(c.all), 'جم')+(cost > 0 ? climateStatChip('التكلفة التقديرية', opFmt(Math.round(cost)), 'جنيه') : '')+'</div>'+
+      '<div class="range-filter" style="margin:8px 0;"><button type="button" class="range-pill bc-view'+(bcView === 'ing' ? ' active' : '')+'" data-v="ing">الأصناف</button><button type="button" class="range-pill bc-view'+(bcView === 'pk' ? ' active' : '')+'" data-v="pk">التعبئة (وصفة كل كيس)</button></div>';
+    var body;
+    if(!c.ings.length && !c.other.length){
+      body = '<p class="empty-note">مفيش مكونات محسوبة لطلبات اليوم ده. اكتب الطلبات من تاب «الطلبات»، ولازم الصنف يكون ميكس له وصفة أو صنف منفرد مربوط بمكوّن (الإعدادات ← أصناف الطلبات).</p>';
+    } else if(bcView === 'pk'){
+      body = Object.keys(c.mixes).map(function(id){
+        var m = c.mixes[id], e = bcEff(m.p), ks = Object.keys(e).filter(function(k){ return e[k] > 0; }), tot = ks.reduce(function(a, k){ return a + e[k]; }, 0), bc = bcBagCost(e);
+        return '<div class="chart-card" style="margin:8px 0;"><h3 style="margin:0 0 6px;">'+escH(m.p.name)+' — '+opFmt(m.bags)+' كيس</h3><div class="table-wrap"><table><thead><tr><th>الصنف</th><th>جم في الكيس</th><th>× الأكياس</th></tr></thead><tbody>'+
+          ks.map(function(k){ return '<tr><td>'+escH(k)+'</td><td class="num">'+opFmt(e[k])+'</td><td class="num">'+opFmt(e[k]*m.bags)+'</td></tr>'; }).join('')+
+          '<tr><td><small>وزن الكيس</small></td><td class="num"><small>'+opFmt(tot)+' جم</small></td><td></td></tr>'+(bc ? '<tr><td><small>تكلفة الكيس</small></td><td class="num"><small>'+(Math.round(bc*100)/100)+' جنيه</small></td><td></td></tr>' : '')+'</tbody></table></div></div>';
+      }).join('') || '<p class="empty-note">مفيش أكياس مكسات في طلبات اليوم.</p>';
+    } else {
+      var rows = c.ings.map(function(i){
+        var a = (w[i.name] || {}).a, hvTxt = i.lines.map(function(l){ return escH(l.label)+': '+opFmt(l.g)+' جم'; }).join('<br>');
+        if(c.hasHv && i.short > 0.05){
+          hvTxt += (hvTxt ? '<br>' : '')+'<span class="status-pill alert">ناقص '+opFmt(i.short)+' جم عن الحصاد المسجل</span>';
+          if(edit && i.mixG > 0 && i.short <= i.mixG) hvTxt += '<br><button type="button" class="btn btn-ghost btn-sm bc-sg" data-ing="'+escH(i.name)+'" data-pct="'+(Math.ceil(i.short/i.mixG*1000)/10)+'">قلّل '+(Math.ceil(i.short/i.mixG*1000)/10)+'٪ من نسبته في المكسات</button>';
+        }
+        return '<tr><td><strong>'+escH(i.name)+'</strong></td><td class="num">'+opFmt(i.total)+' جم'+(i.total >= 1000 ? ' <small>('+opFmt(i.total/1000)+' كجم)</small>' : '')+'</td>'+
+          '<td>'+(i.mixG > 0 ? 'من المكسات: '+opFmt(i.mixG)+' جم<br>' : '')+i.singles.map(function(s){ return escH(s.name)+' ('+opFmt(s.qty)+' × '+opFmt(s.per)+'): '+opFmt(s.g)+' جم'; }).join('<br>')+'</td>'+
+          '<td>'+(hvTxt || (c.hasHv ? '—' : ''))+'</td>'+
+          '<td><input type="number" class="ltr bc-wa" data-ing="'+escH(i.name)+'" data-need="'+i.total+'" min="0" step="any" value="'+escH(a === undefined ? '' : a)+'" style="width:90px;"'+(edit ? '' : ' disabled')+'><div class="hint bc-wr" style="margin:2px 0;">'+escH(bcWtxt(i.total, a))+'</div></td></tr>';
+      }).join('');
+      var wsum = (function(){ var d = 0, need = 0, k = 0; c.ings.forEach(function(i){ var a = (w[i.name] || {}).a; if(a !== undefined && a !== ''){ d += +a - i.total; need += i.total; k++; } }); return k ? (d > 0 ? '+' : '')+opFmt(d)+' جم ('+(need ? Math.round(d/need*1000)/10 : 0)+'٪)' : '—'; })();
+      body = (c.hasHv ? '' : '<p class="hint">سجّل الحصاد في تاب الحصاد عشان تعرف مصدر كل كمية (بيتوزّع على الصوب والأنظمة).</p>')+
+        '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>المطلوب</th><th>من إيه</th><th>الحصاد</th><th>الفعلي المسحوب (جم)</th></tr></thead><tbody>'+rows+
+        '<tr><td><strong>الإجمالي</strong></td><td class="num"><strong>'+opFmt(c.all)+' جم</strong></td><td colspan="2"></td><td><strong>إجمالي الفاقد: <span id="bc-wtot">'+wsum+'</span></strong></td></tr></tbody></table></div>'+
+        (c.other.length ? '<h3 style="margin:12px 0 4px;">أصناف أخرى في الأوردر</h3><div class="table-wrap"><table><tbody>'+c.other.map(function(x){ return '<tr><td><strong>'+escH(x.name)+'</strong></td><td class="num">'+opFmt(x.qty)+' '+escH(Q_UNITS[x.unit] || '')+' = '+opFmt(x.grams)+' جم</td></tr>'; }).join('')+'</tbody></table></div>' : '');
+    }
+    var acts = (c.ings.length || c.other.length) ? '<div class="form-actions" style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" id="bc-copy">نسخ القائمة</button> <button type="button" class="btn btn-ghost btn-sm" id="bc-tsv">نسخ لـ Excel</button> <button type="button" class="btn btn-ghost btn-sm" id="bc-csv">تنزيل CSV</button> <button type="button" class="btn btn-ghost btn-sm" id="bc-print">🖨️ طباعة</button></div>' : '';
+    return head+body+acts+'</div>'+bcAdjHtml(c)+bcCompareHtml()+bcWasteReportHtml()+bcPricesHtml()+bcFlowersHtml(items);
+  }
+  function qCalcWire(body){
+    var edit = canEdit('quality'), rer = function(){ renderQualityPanel(); };
+    var v = $('#bc-day', body); if(v) v.addEventListener('change', function(){ bcDay = this.value || todayStr(); bcOrder = ''; rer(); });
+    v = $('#bc-order', body); if(v) v.addEventListener('change', function(){ bcOrder = this.value; rer(); });
+    $all('.bc-view', body).forEach(function(b){ b.addEventListener('click', function(){ bcView = b.getAttribute('data-v'); rer(); }); });
+    var c = bcCompute(bcItems(bcDay, bcOrder), bcDay);
+    v = $('#bc-copy', body); if(v) v.addEventListener('click', function(){ bcCopy(bcTextList(c), v); });
+    v = $('#bc-tsv', body); if(v) v.addEventListener('click', function(){ bcCopy(bcExportRows(c).map(function(r){ return r.join('\t'); }).join('\n'), v); });
+    v = $('#bc-csv', body); if(v) v.addEventListener('click', function(){ qSaveCsv(bcExportRows(c).map(function(r){ return r.map(csvEscape).join(','); }), 'oroots-bagcalc'); });
+    v = $('#bc-print', body); if(v) v.addEventListener('click', function(){
+      var rows = bcExportRows(c);
+      qPrintHtml('حاسبة الأكياس', 'طلبات يوم '+escH(bcDay), '<table><thead><tr>'+rows[0].map(function(h){ return '<th>'+escH(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows.slice(1).map(function(r){ return '<tr>'+r.map(function(x){ return '<td>'+escH(x)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>');
+    });
+    /* الفعلي المسحوب والفاقد */
+    $all('.bc-wa', body).forEach(function(inp){ inp.addEventListener('input', function(){
+      var ing = inp.getAttribute('data-ing'), need = +inp.getAttribute('data-need');
+      bagWaste[bcDay] = bagWaste[bcDay] || {};
+      if(inp.value === '') delete bagWaste[bcDay][ing]; else bagWaste[bcDay][ing] = {n:need, a:bcN(inp.value)};
+      if(!Object.keys(bagWaste[bcDay]).length) delete bagWaste[bcDay];
+      var wr = inp.parentNode.querySelector('.bc-wr'); if(wr) wr.textContent = bcWtxt(need, inp.value === '' ? '' : bcN(inp.value));
+      var d = 0, nd = 0, k = 0, cc = bcCompute(bcItems(bcDay, bcOrder), bcDay), ww = bagWaste[bcDay] || {};
+      cc.ings.forEach(function(i){ var a = (ww[i.name] || {}).a; if(a !== undefined){ d += a - i.total; nd += i.total; k++; } });
+      var tot = $('#bc-wtot', body); if(tot) tot.textContent = k ? (d > 0 ? '+' : '')+opFmt(d)+' جم ('+(nd ? Math.round(d/nd*1000)/10 : 0)+'٪)' : '—';
+      bcDebounce('waste', bcSaveWaste);
+    }); });
+    /* اقتراح «قلّل N٪» */
+    $all('.bc-sg', body).forEach(function(b){ b.addEventListener('click', function(){
+      var ing = b.getAttribute('data-ing'), pct = parseFloat(b.getAttribute('data-pct'));
+      bagCfg.adj = bagCfg.adj.filter(function(x){ return !(cropKey(x.ing) === cropKey(ing) && x.pid === 'all'); }); bagCfg.adj.push({id:genId(), ing:ing, pid:'all', pct:-pct});
+      bcSaveCfg().then(function(){ toast('اتضاف تعديل نسبة: '+ing+' -'+pct+'٪'); }); rer();
+    }); });
+    /* تعديل النسب */
+    var scp = $('#bc-adj-scope', body); if(scp) scp.addEventListener('change', function(){ var s = $('#bc-adj-sel', body); s.hidden = this.value !== 'sel'; s.style.display = this.value === 'sel' ? '' : 'none'; });
+    v = $('#bc-adj-add', body); if(v) v.addEventListener('click', function(){
+      var ing = $('#bc-adj-ing', body).value, sv = $('#bc-adj-scope', body).value, pct = Math.min(100, bcN($('#bc-adj-pct', body).value))*parseInt($('#bc-adj-dir', body).value, 10);
+      var pid = sv === 'all' ? 'all' : $all('.bc-adj-mix', body).filter(function(x){ return x.checked; }).map(function(x){ return x.value; });
+      if(!pct){ toast('اكتب النسبة'); return; } if(sv === 'sel' && !pid.length){ toast('اختار كيس واحد على الأقل'); return; }
+      bagCfg.adj = bagCfg.adj.filter(function(x){ return !(cropKey(x.ing) === cropKey(ing) && JSON.stringify(x.pid) === JSON.stringify(pid)); }); bagCfg.adj.push({id:genId(), ing:ing, pid:pid, pct:pct});
+      bcSaveCfg().then(function(){ toast('اتضاف التعديل'); }); rer();
+    });
+    $all('.bc-adj-del', body).forEach(function(b){ b.addEventListener('click', function(){ var id = b.getAttribute('data-id'); bagCfg.adj = bagCfg.adj.filter(function(x){ return x.id !== id; }); bcSaveCfg(); rer(); }); });
+    /* مقارنة */
+    v = $('#bc-cmp-a', body); if(v) v.addEventListener('change', function(){ bcCmpA = this.value; });
+    v = $('#bc-cmp-b', body); if(v) v.addEventListener('change', function(){ bcCmpB = this.value; });
+    v = $('#bc-cmp-go', body); if(v) v.addEventListener('click', function(){ bcCmpA = $('#bc-cmp-a', body).value; bcCmpB = $('#bc-cmp-b', body).value; bcCmpDo(); var o = $('#bc-cmp-out', body); if(o) o.innerHTML = bcCmpOut; });
+    v = $('#bc-wrange', body); if(v) v.addEventListener('change', function(){ bcWrange = this.value; rer(); });
+    /* الأسعار + إعدادات الورد */
+    $all('.bc-price', body).forEach(function(inp){ inp.addEventListener('input', function(){
+      var pi = inp.getAttribute('data-pi'), pc = inp.getAttribute('data-pc'), o = pi !== null ? bagCfg.pr : bagCfg.pc, k = pi !== null ? pi : pc;
+      if(inp.value === '') delete o[k]; else o[k] = bcN(inp.value); bcDebounce('cfg', bcSaveCfg);
+    }); });
+    $all('.bc-fl', body).forEach(function(inp){ inp.addEventListener('change', function(){ bagCfg.fl[inp.getAttribute('data-k')] = bcN(inp.value); bcSaveCfg(); rer(); }); });
   }
   function qIngredientsDayHtml(){
     var day = qIngDay || todayStr();
@@ -15348,9 +15597,10 @@ var I18N_DICT = {}; var I18N_VER = "85a7f598922b";
     var body = $('#quality-body');
     if(!body) return;
     var pill = function(v, label){ return '<button type="button" class="range-pill'+(qView===v?' active':'')+'" data-v="'+v+'">'+label+'</button>'; };
-    var nav = '<div class="range-filter" id="q-nav">'+pill('orders','📦 الطلبات')+pill('sorting','🧺 الفرز')+pill('reports','📊 التقارير')+pill('forecast','🔮 التوقّع')+pill('complaints','📣 الشكاوى')+'</div>';
-    body.innerHTML = nav + '<div id="q-view">'+(qView==='reports' ? qReportsViewHtml() : (qView==='forecast' ? qForecastViewHtml() : (qView==='complaints' ? qComplaintsViewHtml() : (qView==='sorting' ? qSortViewHtml() : qOrdersViewHtml()))))+'</div>';
+    var nav = '<div class="range-filter" id="q-nav">'+pill('orders','📦 الطلبات')+pill('sorting','🧺 الفرز')+pill('reports','📊 التقارير')+pill('forecast','🔮 التوقّع')+pill('calc','🧮 حاسبة الأكياس')+pill('complaints','📣 الشكاوى')+'</div>';
+    body.innerHTML = nav + '<div id="q-view">'+(qView==='reports' ? qReportsViewHtml() : (qView==='forecast' ? qForecastViewHtml() : (qView==='calc' ? qCalcViewHtml() : (qView==='complaints' ? qComplaintsViewHtml() : (qView==='sorting' ? qSortViewHtml() : qOrdersViewHtml())))))+'</div>';
     $all('#q-nav .range-pill', body).forEach(function(b){ b.addEventListener('click', function(){ qView = b.getAttribute('data-v'); renderQualityPanel(); }); });
+    if(qView==='calc') qCalcWire(body);
     if(qView==='orders'){
       var nb = $('#q-new-btn'); if(nb) nb.addEventListener('click', function(){ qoDraft = qoNew(); renderQualityPanel(); });
       var opf = $('#qo-pfrom'), opt = $('#qo-pto'), opb = $('#qo-print-btn');
@@ -19320,6 +19570,18 @@ var I18N_DICT = {}; var I18N_VER = "85a7f598922b";
       syncNurseryTiles();
       bootTick('k24', snap); renderAllSoon();
     }, function(err){ console.error('cropNames snapshot error', err); });
+
+    /* حاسبة الأكياس: الإعدادات (تعديل النسب + الأسعار + الورد) وسجل الفاقد. لو المستخدم بيكتب في خانة ما نعيدش الرسم عشان ما يضيعش التركيز */
+    var bcBusy = function(){ var a = document.activeElement; return !!(a && a.matches && a.matches('.bc-wa, .bc-price, .bc-fl')); };
+    db.doc('settings/bagCalc').onSnapshot(function(snap){
+      var d = snap.exists ? snap.data() : {};
+      bagCfg = {adj: Array.isArray(d.adj) ? d.adj : [], pr: (d.pr && typeof d.pr === 'object') ? d.pr : {}, pc: (d.pc && typeof d.pc === 'object') ? d.pc : {}, fl: Object.assign({n:12, lf:10, lo:2, mq:6, mm:6}, (d.fl && typeof d.fl === 'object') ? d.fl : {})};
+      if(!bcBusy()) renderAllSoon();
+    }, function(err){ console.error('bagCalc snapshot error', err); });
+    db.doc('settings/bagWaste').onSnapshot(function(snap){
+      bagWaste = (snap.exists && snap.data().days && typeof snap.data().days === 'object') ? snap.data().days : {};
+      if(!bcBusy()) renderAllSoon();
+    }, function(err){ console.error('bagWaste snapshot error', err); });
 
     db.doc('settings/customers').onSnapshot(function(snap){
       customers = (snap.exists && Array.isArray(snap.data().list)) ? snap.data().list : [];
