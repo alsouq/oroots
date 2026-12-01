@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wg4767Dpi4/5CmOtQjtG+mixeOPai0taLyv9MBBzMeU=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/nMXLTSFN0ld/YEDK+PGErk4gKHqSCpBd/YaCHdXkEM=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "1dee4ccdc038";
+var I18N_DICT = {}; var I18N_VER = "85a7f598922b";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -9034,9 +9034,10 @@ var I18N_DICT = {}; var I18N_VER = "1dee4ccdc038";
       return;
     }
     if(!body.querySelector('#harvest-greenhouse-picker')){
-      body.innerHTML = '<div id="harvest-summary"></div><div id="harvest-greenhouse-picker" class="system-pills"></div><div id="harvest-system-picker" class="system-pills" style="margin-top:6px;"></div><div id="harvest-panel-body" style="margin-top:14px;"></div>';
+      body.innerHTML = '<div id="harvest-summary" data-sub="summary"></div><div id="harvest-greenhouse-picker" class="system-pills" data-sub="pipes rows history micro charts records"></div><div id="harvest-system-picker" class="system-pills" data-sub="pipes rows history micro charts records" style="margin-top:6px;"></div><div id="harvest-panel-body" style="margin-top:14px;"></div>';
     }
     if(!$('#harvest-summary', body)){ var hs = document.createElement('div'); hs.id = 'harvest-summary'; body.insertBefore(hs, body.firstChild); }
+    ['#harvest-summary', '#harvest-greenhouse-picker', '#harvest-system-picker'].forEach(function(sel, i){ var e = $(sel, body); if(e) e.setAttribute('data-sub', i === 0 ? 'summary' : 'pipes rows history micro charts records'); });   // الملخص في تاب لوحده، والاختيارات في باقي التابات
     renderHarvestSummary();
     renderGreenhousePicker($('#harvest-greenhouse-picker'), 'harvest');
     renderSystemPicker($('#harvest-system-picker'), 'harvest');
@@ -9197,7 +9198,7 @@ var I18N_DICT = {}; var I18N_VER = "1dee4ccdc038";
     water:   {def:'entry',    tabs:[['entry','📝 إدخال القياسات'],['schedule','🕒 جدول الري'],['charts','📈 المخططات'],['fill','🚰 تعبئة الخزان'],['records','📋 السجلات'],['instruments','🔧 معايرة الأجهزة']]},
     climate: {def:'entry',    tabs:[['entry','📝 إدخال القراءة'],['summary','📊 الملخص'],['charts','📈 المخططات'],['records','📋 السجل']]},
     soil:    {def:'entry',    tabs:[['entry','📝 إدخال القياسات'],['charts','📈 المخططات'],['records','📋 السجل']]},
-    harvest: {def:'pipes',    tabs:[['pipes','🌿 المواسير'],['rows','🍅 خطوط الزراعة'],['history','📅 سجل المواسير'],['micro','🌱 المايكروجرين'],['charts','📈 الإنتاج والمخطط'],['records','📋 السجل']]},
+    harvest: {def:'pipes',    tabs:[['summary','📊 ملخص كل الصوب'],['pipes','🌿 المواسير'],['rows','🍅 خطوط الزراعة'],['history','📅 سجل المواسير'],['micro','🌱 المايكروجرين'],['charts','📈 الإنتاج والمخطط'],['records','📋 السجل']]},
     pests:   {def:'entry',    tabs:[['entry','📝 تسجيل إصابة'],['bio','🐞 المكافحة الحيوية'],['trend','📈 الاتجاه'],['records','📋 السجل']]},
     nursery: {def:'entry',    tabs:[['entry','📝 تسجيل صينية'],['auto','🗓️ خطة الزراعة'],['records','📋 السجل'],['moves','📒 حركة الصواني'],['stock','📦 جرد وتسليم'],['plan','📊 الملخص والخطة']]},
     tasks:   {def:'mine',     tabs:[['mine','✅ مهامّك'],['assign','➕ تعيين مهمة'],['all','📋 كل المهام'],['sops','📖 الإجراءات']]},

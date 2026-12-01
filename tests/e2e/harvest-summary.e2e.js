@@ -1,6 +1,6 @@
 /* ملخص الحصاد لكل الصوب: (1) النهارده حسب الصنف، (2) الصوبة × الأصناف، + تنبيه التسجيلات الغريبة، + ملاحظة عدّاد الحصاد في الرئيسية. */
 const {run, baseSeed, dd} = require('./lib');
-run('الحصاد: ملخص كل الصوب', async ({T, startServer, openPage, login, tab, sleep}) => {
+run('الحصاد: ملخص كل الصوب', async ({T, startServer, openPage, login, tab, sub, sleep}) => {
   const now = Date.now(), t = dd(0), y = dd(-1);
   const h = (id, day, crop, q, unit, sid, extra) => Object.assign({id, ts: day + 'T09:00', cropName: crop, quantity: q, unit, systemId: sid, pipes: 1, by: 'boss@farm.com', createdAt: now}, extra || {});
   const S = await startServer(baseSeed({collections: {harvest: {
@@ -12,6 +12,8 @@ run('الحصاد: ملخص كل الصوب', async ({T, startServer, openPage, 
   }}}));
   const A = await openPage(S, {viewport: {width: 1200, height: 1000}}); await login(A.p, S, 'boss@farm.com');
   await tab(A.p, 'harvest'); await sleep(900);
+  T.ok(!(await A.p.$eval('#harvest-summary', e => e.offsetParent !== null)), 'الملخص مش ظاهر في تاب المواسير الافتراضي (بيشتغل في تاب لوحده)');
+  await sub(A.p, 'harvest', 'summary'); await sleep(400);
   const txt = await A.p.$eval('#harvest-summary', e => e.innerText.replace(/\s+/g, ' '));
   const row = (re) => A.p.evaluate((src) => { const rs = [...document.querySelectorAll('#harvest-summary table')[0].querySelectorAll('tbody tr')]; const r = rs.find(x => new RegExp(src).test(x.cells[0].innerText)); return r ? [...r.cells].map(c => c.innerText.trim()) : null; }, re.source);
   T.eq((await row(/ريحان/)).slice(0, 2), ['ريحان إيطالي', '19'], 'ريحان إيطالي النهارده = 12.5 + 2.5 جم + 4 = 19 كجم (كل الصوب)');
