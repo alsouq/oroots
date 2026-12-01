@@ -5737,3 +5737,20 @@ PHI من النت: {}	PHI from the web: {0}	PHI from the web: {0}
 ثابتة للصنف (من الإعدادات ← أصناف الطلبات)	Fixed for the product (Settings → Order products)	Fixed for the product (Settings → Order products)
 اختار أو اكتب اسم المكوّن ({} صنف متاح)	Choose or type the ingredient name ({0} available)	Choose or type the ingredient name ({0} available)
 اختار أو اكتب اسم المكوّن (# صنف متاح)	Choose or type the ingredient name (# available)	Choose or type the ingredient name (# available)
+مش محسوب بالكجم: {}	Not counted in kg: {0}	Not counted in kg: {0}
+{} قطعة	{0} pcs	{0} pcs
+{} صندوق	{0} boxes	{0} boxes
+تسجيل واحد = {} كجم ({} — {}) — راجعه	One record = {0} kg ({1} — {2}) — please review	One record = {0} kg ({1} — {2}) — please review
+{}الفترة اللي قبلها شبه فاضية، فنسبة التغيّر مش دقيقة	{0}The previous period is almost empty, so the change % is not accurate	{0}The previous period is almost empty, so the change % is not accurate
+نظام محذوف	Deleted system	Deleted system
+عدد التسجيلات	Records	Records
+مفيش حصاد مسجّل في الفترة دي.	No harvest recorded in this period.	No harvest recorded in this period.
++{} قطعة	+{0} pcs	+{0} pcs
++{} صندوق	+{0} boxes	+{0} boxes
+الإجمالي (كجم)	Total (kg)	Total (kg)
+تسجيلات كبيرة بشكل غريب (غالبًا غلطة كتابة، راجعها من سجل الحصاد):	Unusually large records (probably a typo — review them in the harvest log):	Unusually large records (probably a typo — review them in the harvest log):
+{} — {} — {} كجم — {}	{0} — {1} — {2} kg — {3}	{0} — {1} — {2} kg — {3}
+ملخص الحصاد — كل الصوب ({})	Harvest summary — all greenhouses ({0})	Harvest summary — all greenhouses ({0})
+اتحصد كام من كل صنف (كل الصوب)	How much was harvested per crop (all greenhouses)	How much was harvested per crop (all greenhouses)
+الكجم = الحصاد المسجّل بالكجم والجرام. الحصاد بالقطعة أو الصندوق بيظهر في عموده لوحده (مش بيتحوّل لكجم).	Kg = harvest recorded in kg and grams. Harvest in pieces or boxes appears in its own column (not converted to kg).	Kg = harvest recorded in kg and grams. Harvest in pieces or boxes appears in its own column (not converted to kg).
+كل صوبة جابت كام من كل صنف (كجم)	What each greenhouse produced per crop (kg)	What each greenhouse produced per crop (kg)

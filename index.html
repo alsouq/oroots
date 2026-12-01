@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6KTOaWkCsTkoifimvFqLLOUcc6Ay2ezx01fg9BJMClg=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wg4767Dpi4/5CmOtQjtG+mixeOPai0taLyv9MBBzMeU=' https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#F2F5EC">
@@ -2348,7 +2348,7 @@ function i18nLookupCore(dict, core, depth){
 }
 /*I18N-END*/
   /*I18N-DATA-BEGIN*/
-var I18N_DICT = {}; var I18N_VER = "ea3a941724a9";
+var I18N_DICT = {}; var I18N_VER = "1dee4ccdc038";
 /*I18N-DATA-END*/
   /* ---- ترجمة الواجهة: ربط القاموس بالصفحة (الـDOM) ---- */
   var uiLang = (function(){ try{ var v = localStorage.getItem('oroots_lang'); return I18N_LANGS[v] ? v : 'ar'; }catch(e){ return 'ar'; } })();
@@ -7431,7 +7431,7 @@ var I18N_DICT = {}; var I18N_VER = "ea3a941724a9";
     var d = xy.length>2 ? monoPath(xy) : 'M'+xy[0][0].toFixed(1)+','+xy[0][1].toFixed(1)+' L'+xy[1][0].toFixed(1)+','+xy[1][1].toFixed(1);
     return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:34px;display:block;direction:ltr;"><path d="'+d+' L'+xy[xy.length-1][0].toFixed(1)+','+(H-2)+' L'+xy[0][0].toFixed(1)+','+(H-2)+' Z" fill="'+color+'" opacity="0.10" stroke="none"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   }
-  function kpiCard(label, value, unit, cur, prev, lowerBetter, spark){
+  function kpiCard(label, value, unit, cur, prev, lowerBetter, spark, note){
     var trend = '<span class="hint" style="margin:0;">—</span>';
     if(prev>0){
       var pct = Math.round((cur-prev)/prev*100), up = pct>0, good = lowerBetter ? !up : up;
@@ -7440,7 +7440,7 @@ var I18N_DICT = {}; var I18N_VER = "ea3a941724a9";
     }
     return '<div class="stat-card kpi-card"><div class="hint" style="margin:0;">'+label+'</div>'+
       '<div style="font-size:1.6rem;font-weight:500;direction:ltr;text-align:start;font-variant-numeric:tabular-nums;">'+value+'<small style="font-size:.8rem;margin-inline-start:4px;">'+unit+'</small></div>'+
-      '<div style="margin:4px 0;">'+trend+'</div>'+(spark||'')+'</div>';
+      '<div style="margin:4px 0;">'+trend+'</div>'+(spark||'')+(note ? '<div class="hint" style="margin:4px 0 0;">'+note+'</div>' : '')+'</div>';
   }
   function kpiDays(){ var v = null; try{ v = parseInt(localStorage.getItem('oroots_kpi_days'),10); }catch(e){} return [7,30,90,180,365].indexOf(v) >= 0 ? v : 30; }
   function renderOverviewKpis(){
@@ -7451,12 +7451,25 @@ var I18N_DICT = {}; var I18N_VER = "ea3a941724a9";
     var kg = function(h){ var q = parseFloat(h.quantity)||0; return h.unit==='kg' ? q : (h.unit==='g' ? q/1000 : 0); };
     var cards = [];
     // الحصاد (كجم + جرام بس)
-    var hCur = 0, hPrev = 0, buckets = [0,0,0,0,0,0];
+    var hCur = 0, hPrev = 0, buckets = [0,0,0,0,0,0], hPcs = 0, hBox = 0, hMax = null;
+    /* الفترة بالأيام الكاملة (النهارده كله داخل): من (النهارده - N + 1) لحد النهارده، والفترة اللي قبلها N يوم قبل كده */
+    var tdy = todayStr(), curFrom = planAddDays(tdy, -(N-1)), prevFrom = planAddDays(tdy, -(N2-1)), prevTo = planAddDays(tdy, -N);
+    var daysAgo = function(d){ return Math.max(0, Math.round((new Date(tdy+'T00:00:00') - new Date(d+'T00:00:00'))/D)); };
     harvestLog.forEach(function(h){
-      if(inWin(h.ts, N, 0)){ hCur += kg(h); var bi = Math.min(5, Math.floor((now-new Date(h.ts).getTime())/(N/6*D))); buckets[5-bi] += kg(h); }
-      else if(inWin(h.ts, N2, N)) hPrev += kg(h);
+      var d = String(h.ts||'').slice(0, 10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      if(d >= curFrom && d <= tdy){
+        hCur += kg(h); var bi = Math.min(5, Math.floor(daysAgo(d)/(N/6))); buckets[5-bi] += kg(h);
+        if(h.unit === 'قطعة') hPcs += parseFloat(h.quantity) || 0; else if(h.unit === 'صندوق') hBox += parseFloat(h.quantity) || 0;
+        if(kg(h) > 0 && (!hMax || kg(h) > kg(hMax))) hMax = h;
+      }
+      else if(d >= prevFrom && d <= prevTo) hPrev += kg(h);
     });
-    cards.push(kpiCard('الحصاد', fmt(hCur), 'كجم', hCur, hPrev, false, kpiSpark(buckets, '#6AA84F')));
+    /* ملاحظة تحت العداد: الحصاد بالقطعة/الصندوق مش داخل في الكجم، وتنبيه لو تسجيل واحد هو أغلب الرقم (غلطة كتابة غالبًا) */
+    var hNote = '';
+    if(hPcs || hBox) hNote += 'مش محسوب بالكجم: '+[hPcs ? fmt(hPcs)+' قطعة' : '', hBox ? fmt(hBox)+' صندوق' : ''].filter(Boolean).join('، ')+'<br>';
+    if(hMax && hCur >= 500 && kg(hMax) > hCur*0.5) hNote += '⚠ تسجيل واحد = '+fmt(kg(hMax))+' كجم ('+escH(hMax.cropName||'')+' — '+escH(String(hMax.ts||'').slice(0, 10))+') — راجعه';
+    if(hPrev > 0 && hPrev < hCur/50) hNote += (hNote ? '<br>' : '')+'الفترة اللي قبلها شبه فاضية، فنسبة التغيّر مش دقيقة';
+    cards.push(kpiCard('الحصاد', fmt(hCur), 'كجم', hCur, hPrev, false, kpiSpark(buckets, '#6AA84F'), hNote));
     // كجم لكل ماسورة (من المواسير المسجّلة في تبويب الحصاد)
     var pipes = pipeMaps.reduce(function(s,m){ return s + (parseFloat(m.totalPipes)||0); }, 0);
     if(pipes>0 && hCur>0) cards.push(kpiCard('إنتاج الماسورة', fmt(hCur/pipes), 'كجم/ماسورة', hCur/pipes, hPrev/pipes, false, ''));
@@ -8951,6 +8964,67 @@ var I18N_DICT = {}; var I18N_VER = "ea3a941724a9";
     $('#ph-export', host).addEventListener('click', function(){ exportPipeHistCSV(sysId, rows, fruit, crops); });
   }
 
+  /* ===== ملخص الحصاد لكل الصوب: (1) اتحصد كام كيلو من كل صنف في الفترة (النهارده افتراضي)، (2) الصوبة × الأصناف ===== */
+  var hvSum = {mode:'today', from:'', to:''};
+  function hvKgOf(h){ var q = parseFloat(h.quantity); if(!isFinite(q)) return null; return h.unit==='kg' ? q : (h.unit==='g' ? q/1000 : null); }
+  function hvRangeOf(){
+    var t = todayStr();
+    if(hvSum.mode==='today') return [t, t];
+    if(hvSum.mode==='yesterday'){ var y = planAddDays(t, -1); return [y, y]; }
+    if(hvSum.mode==='7') return [planAddDays(t, -6), t];
+    if(hvSum.mode==='30') return [planAddDays(t, -29), t];
+    if(hvSum.mode==='all') return ['0000-00-00', '9999-99-99'];
+    return [hvSum.from || t, hvSum.to || hvSum.from || t];
+  }
+  function hvFmt(n){ return (Math.round(n*10)/10).toLocaleString('en-US'); }
+  function hvGhOf(h){ var s = getSystem(h.systemId); return s ? ghNameOf(s) : 'نظام محذوف'; }
+  function hvSuspects(){   // تسجيلات كبيرة بشكل مش طبيعي (غالبًا غلطة كتابة: 4000 بدل 4)
+    var perCrop = {};
+    harvestLog.forEach(function(h){ var k = hvKgOf(h); if(k !== null && k > 0){ (perCrop[cropKey(h.cropName)] = perCrop[cropKey(h.cropName)] || []).push(k); } });
+    var med = function(a){ var s = a.slice().sort(function(x, y){ return x - y; }); return s.length ? s[Math.floor(s.length/2)] : 0; };
+    return harvestLog.filter(function(h){ var k = hvKgOf(h); if(k === null) return false; var m = med(perCrop[cropKey(h.cropName)] || []); return k >= 300 || (m > 0 && k > m*15 && k > 50); })
+      .sort(function(a, b){ return hvKgOf(b) - hvKgOf(a); });
+  }
+  function renderHarvestSummary(){
+    var box = $('#harvest-summary'); if(!box) return;
+    var rg = hvRangeOf(), from = rg[0], to = rg[1];
+    var list = harvestLog.filter(function(h){ var d = String(h.ts||'').slice(0, 10); return d >= from && d <= to; });
+    var crops = {}, ghs = {}, tot = {kg:0, pcs:0, box:0, n:0};
+    list.forEach(function(h){
+      var ck = cropKey(h.cropName), gh = hvGhOf(h), kg = hvKgOf(h), c = crops[ck] || (crops[ck] = {name:cropNameClean(h.cropName)||'—', kg:0, pcs:0, box:0, n:0});
+      var g = ghs[gh] || (ghs[gh] = {}), cell = g[ck] || (g[ck] = {kg:0, pcs:0, box:0});
+      var q = parseFloat(h.quantity) || 0;
+      c.n++; tot.n++;
+      if(kg !== null){ c.kg += kg; cell.kg += kg; tot.kg += kg; }
+      else if(h.unit === 'قطعة'){ c.pcs += q; cell.pcs += q; tot.pcs += q; }
+      else if(h.unit === 'صندوق'){ c.box += q; cell.box += q; tot.box += q; }
+    });
+    var cks = Object.keys(crops).sort(function(a, b){ return crops[b].kg - crops[a].kg || crops[a].name.localeCompare(crops[b].name, 'ar'); });
+    var ghNames = Object.keys(ghs).sort(function(a, b){ return a.localeCompare(b, 'ar'); });
+    var pills = [['today','النهارده'], ['yesterday','إمبارح'], ['7','7 أيام'], ['30','30 يوم'], ['all','كل الفترة']].map(function(p){ return '<button type="button" class="range-pill hv-sum-pill'+(hvSum.mode===p[0]?' active':'')+'" data-m="'+p[0]+'">'+p[1]+'</button>'; }).join('');
+    var label = hvSum.mode==='all' ? 'كل الفترة' : (from===to ? from : (from+' ← '+to));
+    var cropTable = cks.length ? '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>كجم</th><th>قطعة</th><th>صندوق</th><th>عدد التسجيلات</th></tr></thead><tbody>'+
+      cks.map(function(k){ var c = crops[k]; return '<tr><td><strong>'+escH(c.name)+'</strong></td><td class="num">'+(c.kg ? hvFmt(c.kg) : '—')+'</td><td class="num">'+(c.pcs ? hvFmt(c.pcs) : '—')+'</td><td class="num">'+(c.box ? hvFmt(c.box) : '—')+'</td><td class="num">'+c.n+'</td></tr>'; }).join('')+
+      '<tr><td><strong>الإجمالي</strong></td><td class="num"><strong>'+hvFmt(tot.kg)+'</strong></td><td class="num">'+(tot.pcs ? hvFmt(tot.pcs) : '—')+'</td><td class="num">'+(tot.box ? hvFmt(tot.box) : '—')+'</td><td class="num">'+tot.n+'</td></tr></tbody></table></div>'
+      : '<p class="empty-note">مفيش حصاد مسجّل في الفترة دي.</p>';
+    var cell = function(c){ if(!c) return '<td class="num">—</td>'; var extra = (c.pcs ? ' <small>+'+hvFmt(c.pcs)+' قطعة</small>' : '')+(c.box ? ' <small>+'+hvFmt(c.box)+' صندوق</small>' : ''); return '<td class="num">'+(c.kg ? hvFmt(c.kg) : (extra ? '' : '—'))+extra+'</td>'; };
+    var matrix = (cks.length && ghNames.length) ? '<div class="table-wrap"><table><thead><tr><th>الصوبة</th>'+cks.map(function(k){ return '<th>'+escH(crops[k].name)+'</th>'; }).join('')+'<th>الإجمالي (كجم)</th></tr></thead><tbody>'+
+      ghNames.map(function(g){ var sum = 0; cks.forEach(function(k){ if(ghs[g][k]) sum += ghs[g][k].kg; }); return '<tr><td><strong>'+escH(g)+'</strong></td>'+cks.map(function(k){ return cell(ghs[g][k]); }).join('')+'<td class="num"><strong>'+hvFmt(sum)+'</strong></td></tr>'; }).join('')+
+      '<tr><td><strong>الإجمالي (كجم)</strong></td>'+cks.map(function(k){ return '<td class="num"><strong>'+hvFmt(crops[k].kg)+'</strong></td>'; }).join('')+'<td class="num"><strong>'+hvFmt(tot.kg)+'</strong></td></tr></tbody></table></div>' : '';
+    var sus = hvSuspects().filter(function(h){ var d = String(h.ts||'').slice(0, 10); return d >= from && d <= to; }).slice(0, 6);
+    var susHtml = sus.length ? '<div class="hint" style="margin:10px 0;padding:8px 10px;border:1px solid var(--tank);border-radius:8px;"><strong>⚠ تسجيلات كبيرة بشكل غريب (غالبًا غلطة كتابة، راجعها من سجل الحصاد):</strong><br>'+
+      sus.map(function(h){ return escH(String(h.ts||'').slice(0, 10))+' — '+escH(h.cropName||'')+' — '+hvFmt(hvKgOf(h))+' كجم — '+escH(hvGhOf(h))+(h.by ? ' — '+escH(h.by) : ''); }).join('<br>')+'</div>' : '';
+    box.innerHTML = '<div class="chart-card" style="margin-bottom:14px;"><h2 class="section-title" style="margin-top:0;">📊 ملخص الحصاد — كل الصوب ('+escH(label)+')</h2>'+
+      '<div class="range-filter">'+pills+'</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0;"><div class="field-sm"><label>من</label><input type="date" class="ltr" id="hv-sum-from" value="'+escH(hvSum.mode==='custom' ? hvSum.from : from.replace(/^0000.*/, ''))+'"></div><div class="field-sm"><label>إلى</label><input type="date" class="ltr" id="hv-sum-to" value="'+escH(hvSum.mode==='custom' ? hvSum.to : to.replace(/^9999.*/, ''))+'"></div></div>'+
+      '<h3 style="margin:10px 0 4px;">اتحصد كام من كل صنف (كل الصوب)</h3>'+cropTable+
+      (matrix ? '<h3 style="margin:14px 0 4px;">كل صوبة جابت كام من كل صنف (كجم)</h3>'+matrix : '')+susHtml+
+      '<p class="hint" style="margin:8px 0 0;">الكجم = الحصاد المسجّل بالكجم والجرام. الحصاد بالقطعة أو الصندوق بيظهر في عموده لوحده (مش بيتحوّل لكجم).</p></div>';
+    $all('.hv-sum-pill', box).forEach(function(b){ b.addEventListener('click', function(){ hvSum.mode = b.getAttribute('data-m'); renderHarvestSummary(); }); });
+    var f = $('#hv-sum-from', box), t = $('#hv-sum-to', box);
+    var cust = function(){ if(!f.value && !t.value) return; hvSum.mode = 'custom'; hvSum.from = f.value; hvSum.to = t.value; renderHarvestSummary(); };
+    f.addEventListener('change', cust); t.addEventListener('change', cust);
+  }
   function renderHarvestPanel(){
     var body = $('#harvest-body');
     if(!body) return;
@@ -8960,8 +9034,10 @@ var I18N_DICT = {}; var I18N_VER = "ea3a941724a9";
       return;
     }
     if(!body.querySelector('#harvest-greenhouse-picker')){
-      body.innerHTML = '<div id="harvest-greenhouse-picker" class="system-pills"></div><div id="harvest-system-picker" class="system-pills" style="margin-top:6px;"></div><div id="harvest-panel-body" style="margin-top:14px;"></div>';
+      body.innerHTML = '<div id="harvest-summary"></div><div id="harvest-greenhouse-picker" class="system-pills"></div><div id="harvest-system-picker" class="system-pills" style="margin-top:6px;"></div><div id="harvest-panel-body" style="margin-top:14px;"></div>';
     }
+    if(!$('#harvest-summary', body)){ var hs = document.createElement('div'); hs.id = 'harvest-summary'; body.insertBefore(hs, body.firstChild); }
+    renderHarvestSummary();
     renderGreenhousePicker($('#harvest-greenhouse-picker'), 'harvest');
     renderSystemPicker($('#harvest-system-picker'), 'harvest');
     ensureSelectedSystem();
