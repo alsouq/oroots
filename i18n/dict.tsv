@@ -5723,3 +5723,17 @@ PHI من النت: {}	PHI from the web: {0}	PHI from the web: {0}
 مصدر {}	Source {0}	Source {0}
 مفيش مصادر راجعة — اعتبر القيم غير مؤكدة.	No sources returned — treat the values as unconfirmed.	No sources returned — treat the values as unconfirmed.
 دوّر على النت وكمّل الناقص	Search the web and complete the missing	Search the web and complete the missing
+الوحدة الثابتة للصنف في الطلبات	The product's fixed unit in orders	The product's fixed unit in orders
+وحدة	Unit	Unit
+{} صنف وحدته لسه مقترحة (متعلّمة بإطار برتقالي).	{0} products still have a suggested unit (marked with an orange border).	{0} products still have a suggested unit (marked with an orange border).
+ثبّت الوحدات المقترحة للكل	Fix all suggested units	Fix all suggested units
+وحدة ثابتة لصنف طلبات: {} = {}	Fixed unit for order product: {0} = {1}	Fixed unit for order product: {0} = {1}
+اتثبّتت الوحدة	Unit fixed	Unit fixed
+تثبيت وحدات {} صنف في أصناف الطلبات	Fixed units for {0} order products	Fixed units for {0} order products
+اتثبّتت وحدات {} صنف	Fixed units for {0} products	Fixed units for {0} products
+الوحدة{}	Unit{0}	Unit{0}
+الوحدة الثابتة للصنف ده «{}»	The product's fixed unit is «{0}»	The product's fixed unit is «{0}»
+ثبّتها	Apply it	Apply it
+ثابتة للصنف (من الإعدادات ← أصناف الطلبات)	Fixed for the product (Settings → Order products)	Fixed for the product (Settings → Order products)
+اختار أو اكتب اسم المكوّن ({} صنف متاح)	Choose or type the ingredient name ({0} available)	Choose or type the ingredient name ({0} available)
+اختار أو اكتب اسم المكوّن (# صنف متاح)	Choose or type the ingredient name (# available)	Choose or type the ingredient name (# available)
