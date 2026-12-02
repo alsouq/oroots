@@ -1,0 +1,339 @@
+<title>توصيل الحساس ذو الـ5 أسلاك</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout concept: a build sheet. Figure 1 is the wiring, figure 2 is the physical box, then a table you can solder from, then the order to build and test in. */
+:root{
+  --bg:#F2F4F0; --surface:#FBFCFA; --ink:#17231C; --muted:#5C6B61; --line:#D3DAD2;
+  --vcc:#C8402B; --gnd:#2A2F2C; --sda:#2B72C7; --scl:#D98A1B; --air:#1E88A8; --ok:#2F8F4E; --warn:#B7791A;
+  --box:#FFFFFF; --boxline:#8A978E; --font:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1612; --surface:#17211B; --ink:#E5EEE7; --muted:#95A59B; --line:#2A382E;
+  --vcc:#F0715A; --gnd:#C9D3CC; --sda:#6AA9F0; --scl:#F0B14A; --air:#4FC3E0; --ok:#58C37A; --warn:#E0A63A;
+  --box:#1F2B24; --boxline:#6B7B71; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1612; --surface:#17211B; --ink:#E5EEE7; --muted:#95A59B; --line:#2A382E;
+  --vcc:#F0715A; --gnd:#C9D3CC; --sda:#6AA9F0; --scl:#F0B14A; --air:#4FC3E0; --ok:#58C37A; --warn:#E0A63A;
+  --box:#1F2B24; --boxline:#6B7B71; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.75;direction:rtl;
+  padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font-size:1.5rem;margin:0;font-weight:600}
+h2{font-size:1.1rem;margin:0 0 6px;font-weight:600}
+p{margin:0} .sub{color:var(--muted);max-width:66ch}
+.num,code{font-family:var(--mono);direction:ltr;unicode-bidi:isolate;font-size:.88em}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:8px;max-width:70ch}
+.scroll{overflow-x:auto}
+.scroll svg{direction:ltr;display:block;min-width:660px;width:100%;height:auto;color:var(--ink)}
+svg text{font-family:var(--font);fill:currentColor;unicode-bidi:plaintext}
+.pn{font-family:var(--mono);font-size:12px}
+.sm{font-size:12px} .xs{font-size:11px;fill:var(--muted)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.88rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:.78rem;white-space:nowrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.warn{border-inline-start:4px solid var(--warn)} .good{border-inline-start:4px solid var(--ok)}
+ol{margin:6px 0 0;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px}
+ul{margin:6px 0 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.cols>*{min-width:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>توصيل بروب SHT31 (5 أسلاك) على الـESP32</h1>
+    <p class="sub">الحساس هو «SHT31 Outdoor Temperature & Humidity I2C Sensor بكابل 1 متر» (بيشتغل من 2.4 لـ 5.5 فولت، فـ3V3 مناسب). صفحة المنتج مالهاش جدول أسلاك، وكابلك فيه 5 أسلاك. التوصيل الأساسي بيحتاج 4 بس (3V3 وGND وSDA وSCL)، والخامس مش ضروري ومحتاج نعرف هو إيه قبل ما نوصّله. الرسومات دي: التوصيل الكامل، وتجربة على البريدبورد أول، وإزاي تتعامل مع السلك الخامس. التوصيل على كود <code>esp32-climate.ino</code> (SDA على 21 وSCL على 22).</p>
+  </header>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 760 430" role="img" aria-label="مخطط توصيل: الحساس على أرجل 3V3 وGND و21 و22، والمروحة على VIN وGND، والشاحن على منفذ USB-C">
+      <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+
+      <!-- sensor -->
+      <rect x="20" y="86" width="136" height="224" rx="8" fill="none" stroke="var(--boxline)" stroke-width="1.5"/>
+      <text x="88" y="112" text-anchor="middle" class="sm" style="font-weight:600">حساس SHT31</text>
+      <text x="88" y="130" text-anchor="middle" class="xs">كابل 5 أسلاك</text>
+      <text x="88" y="288" text-anchor="middle" class="xs">الألوان بتختلف:</text>
+      <text x="88" y="302" text-anchor="middle" class="xs">اتأكد قبل التوصيل</text>
+
+      <!-- ESP32 -->
+      <rect x="320" y="60" width="170" height="262" rx="8" fill="var(--box)" stroke="var(--boxline)" stroke-width="1.5"/>
+      <text x="405" y="86" text-anchor="middle" class="sm" style="font-weight:600">ESP32 (38 pin)</text>
+      <text x="405" y="268" text-anchor="middle" class="xs">كود: esp32-climate.ino</text>
+      <rect x="378" y="312" width="54" height="20" rx="4" fill="var(--box)" stroke="var(--boxline)" stroke-width="1.5"/>
+      <text x="405" y="326" text-anchor="middle" class="pn" style="font-size:11px">USB-C</text>
+
+      <!-- sensor wires (left) -->
+      <g stroke-width="3" fill="none" stroke-linecap="round">
+        <line x1="156" y1="112" x2="320" y2="112" stroke="var(--vcc)"/>
+        <line x1="156" y1="150" x2="320" y2="150" stroke="var(--sda)"/>
+        <line x1="156" y1="188" x2="320" y2="188" stroke="var(--scl)"/>
+        <line x1="156" y1="226" x2="320" y2="226" stroke="var(--gnd)"/>
+      </g>
+      <!-- 5th wire: not connected -->
+      <g stroke="var(--muted)" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="6 5"><line x1="156" y1="262" x2="226" y2="262"/></g>
+      <rect x="226" y="255" width="14" height="14" rx="3" fill="var(--bg)" stroke="var(--warn)" stroke-width="2"/>
+      <text x="162" y="256" class="pn" style="fill:var(--muted)">؟</text>
+      <text x="240" y="288" text-anchor="middle" class="xs" style="fill:var(--warn)">السلك الخامس: مش متوصل</text>
+      <text x="240" y="302" text-anchor="middle" class="xs">اتعزل بشريط (الرسم 3)</text>
+      <g class="pn">
+        <text x="162" y="106" fill="currentColor">VCC</text><text x="162" y="144">SDA</text><text x="162" y="182">SCL</text><text x="162" y="220">GND</text>
+        <text x="314" y="106" text-anchor="end">3V3</text><text x="314" y="144" text-anchor="end">GPIO21</text><text x="314" y="182" text-anchor="end">GPIO22</text><text x="314" y="220" text-anchor="end">GND</text>
+      </g>
+      <g fill="currentColor"><circle cx="156" cy="112" r="3.5"/><circle cx="156" cy="150" r="3.5"/><circle cx="156" cy="188" r="3.5"/><circle cx="156" cy="226" r="3.5"/>
+        <circle cx="320" cy="112" r="3.5"/><circle cx="320" cy="150" r="3.5"/><circle cx="320" cy="188" r="3.5"/><circle cx="320" cy="226" r="3.5"/></g>
+
+      <!-- pull-ups (optional) -->
+      <g stroke="var(--boxline)" stroke-width="1.5" fill="none" stroke-dasharray="4 3">
+        <line x1="232" y1="112" x2="232" y2="128"/><rect x="224" y="128" width="16" height="12" fill="var(--bg)"/><line x1="232" y1="140" x2="232" y2="150"/>
+        <line x1="262" y1="112" x2="262" y2="166"/><rect x="254" y="166" width="16" height="12" fill="var(--bg)"/><line x1="262" y1="178" x2="262" y2="188"/>
+      </g>
+      <g fill="currentColor"><circle cx="232" cy="112" r="3"/><circle cx="232" cy="150" r="3"/><circle cx="262" cy="112" r="3"/><circle cx="262" cy="188" r="3"/></g>
+      <text x="247" y="326" text-anchor="middle" class="xs">اختياري: مقاومتين 4.7kΩ</text>
+      <text x="247" y="340" text-anchor="middle" class="xs">(من SDA ومن SCL لـ 3V3)</text>
+
+      <!-- fan wires (right) -->
+      <g stroke-width="3" fill="none" stroke-linecap="round">
+        <line x1="490" y1="112" x2="604" y2="112" stroke="var(--vcc)"/>
+        <line x1="490" y1="150" x2="604" y2="150" stroke="var(--gnd)"/>
+      </g>
+      <g class="pn"><text x="496" y="106">VIN (5V)</text><text x="496" y="144">GND</text></g>
+      <g fill="currentColor"><circle cx="490" cy="112" r="3.5"/><circle cx="490" cy="150" r="3.5"/><circle cx="604" cy="112" r="3.5"/><circle cx="604" cy="150" r="3.5"/></g>
+      <!-- cap -->
+      <g stroke="currentColor" stroke-width="2" fill="none"><line x1="560" y1="112" x2="560" y2="122"/><line x1="550" y1="122" x2="570" y2="122"/><line x1="550" y1="130" x2="570" y2="130"/><line x1="560" y1="130" x2="560" y2="150"/></g>
+      <circle cx="560" cy="112" r="3" fill="currentColor"/><circle cx="560" cy="150" r="3" fill="currentColor"/>
+      <text x="560" y="172" text-anchor="middle" class="xs">مكثف 100µF</text>
+      <text x="560" y="186" text-anchor="middle" class="xs">(الشريط ناحية GND)</text>
+      <!-- fan -->
+      <rect x="604" y="86" width="136" height="96" rx="8" fill="none" stroke="var(--boxline)" stroke-width="1.5"/>
+      <text x="672" y="108" text-anchor="middle" class="sm" style="font-weight:600">مروحة 80 مم</text>
+      <text x="672" y="126" text-anchor="middle" class="xs">YD8025HSL · 5V · 0.25A</text>
+      <circle cx="672" cy="152" r="19" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M672 152 L672 135 M672 152 L687 161 M672 152 L657 161" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <text x="610" y="106" class="pn" style="font-size:11px">+</text><text x="610" y="144" class="pn" style="font-size:11px">−</text>
+
+      <!-- usb + adapter -->
+      <line x1="405" y1="332" x2="405" y2="372" stroke="currentColor" stroke-width="3" marker-end="url(#ar)"/>
+      <text x="418" y="356" class="xs">كابل USB-C (بيانات)</text>
+      <rect x="325" y="372" width="160" height="42" rx="8" fill="var(--box)" stroke="var(--boxline)" stroke-width="1.5"/>
+      <text x="405" y="391" text-anchor="middle" class="sm" style="font-weight:600">شاحن 5V · 2A</text>
+      <text x="405" y="406" text-anchor="middle" class="xs">بيشغّل الـESP32 والمروحة</text>
+
+      <!-- legend -->
+      <g class="xs">
+        <text x="20" y="352">أحمر: 3.3V أو 5V</text><text x="20" y="368">أسود: GND</text><text x="20" y="384">أزرق: SDA · برتقالي: SCL</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>الحساس على 3V3 (مش 5V). المروحة على VIN (ده دبوس الـ5V اللي جاي من الـUSB) ومش على أي دبوس GPIO. كل الـGND متوصلة ببعض. ألوان أسلاك الحساس في الرسم للتوضيح بس، وألوان كابلك الفعلي بتختلف.</figcaption>
+  </figure>
+
+  <section class="card">
+    <h2>جدول التوصيل (للّحام أو الـTerminal)</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>من</th><th>إلى</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>الشاحن 5V</td><td>منفذ USB-C في الـESP32</td><td>كابل بيدعم نقل بيانات لو هترفع كود بيه</td></tr>
+        <tr><td class="num">2</td><td><span class="dot" style="background:var(--vcc)"></span>الحساس VCC</td><td class="num">3V3</td><td>مش 5V</td></tr>
+        <tr><td class="num">3</td><td><span class="dot" style="background:var(--gnd)"></span>الحساس GND</td><td class="num">GND</td><td>تأكد من الألوان الأول: عكس VCC وGND ممكن يحرق الحساس</td></tr>
+        <tr><td class="num">4</td><td><span class="dot" style="background:var(--sda)"></span>الحساس SDA</td><td class="num">GPIO21</td><td>لو الحساس ما ظهرش، بدّل SDA وSCL</td></tr>
+        <tr><td class="num">5</td><td><span class="dot" style="background:var(--scl)"></span>الحساس SCL</td><td class="num">GPIO22</td><td></td></tr>
+        <tr><td class="num">5ب</td><td><span class="dot" style="background:var(--muted)"></span>الحساس — السلك الخامس</td><td>مش متوصل</td><td>اعزله بشريط. لا تستخدمه إلا بعد ما نعرف هو إيه (الرسم 3)</td></tr>
+        <tr><td class="num">6</td><td>المروحة (+) الأحمر</td><td class="num">VIN (5V)</td><td>ممكن يتكتب 5V على اللوحة</td></tr>
+        <tr><td class="num">7</td><td>المروحة (−) الأسود</td><td class="num">GND</td><td>لو فيه سلك تالت (أصفر) سيبه من غير توصيل</td></tr>
+        <tr><td class="num">8</td><td>مكثف 100µF</td><td>بين (+) و(−) المروحة</td><td>الرجل اللي جنب الشريط الفاتح تروح على (−). يقلل التشويش</td></tr>
+        <tr><td class="num">9–10</td><td>مقاومة 4.7kΩ × 2</td><td>SDA↔3V3 وSCL↔3V3</td><td>اختياري، لو القراءة بتقطع أو الحساس مش ظاهر</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 760 420" role="img" aria-label="رسم 2: تجربة على البريدبورد. أربع جامبرات من أرجل الـESP32 لأربع صفوف في البريدبورد، وفي كل صف سلك الحساس المناسب، والسلك الخامس لوحده من غير توصيل">
+      <!-- ESP32 (pins drawn on its right edge, aligned with breadboard rows) -->
+      <rect x="30" y="50" width="170" height="300" rx="8" fill="var(--box)" stroke="var(--boxline)" stroke-width="1.5"/>
+      <text x="115" y="76" text-anchor="middle" class="sm" style="font-weight:600">ESP32 (38 pin)</text>
+      <g fill="currentColor"><circle cx="200" cy="92" r="4"/><circle cx="200" cy="150" r="4"/><circle cx="200" cy="208" r="4"/><circle cx="200" cy="266" r="4"/></g>
+      <g class="pn"><text x="190" y="96" text-anchor="end">3V3</text><text x="190" y="154" text-anchor="end">D22 (SCL)</text><text x="190" y="212" text-anchor="end">D21 (SDA)</text><text x="190" y="270" text-anchor="end">GND</text></g>
+      <text x="115" y="304" text-anchor="middle" class="xs">في اللوحة الحقيقية 3V3 على جنب</text>
+      <text x="115" y="318" text-anchor="middle" class="xs">وD21 وD22 وGND على الجنب التاني:</text>
+      <text x="115" y="332" text-anchor="middle" class="xs">اتبع الأسماء المطبوعة عليها</text>
+      <!-- breadboard -->
+      <rect x="360" y="50" width="380" height="300" rx="10" fill="var(--surface)" stroke="var(--boxline)" stroke-width="2"/>
+      <text x="550" y="38" text-anchor="middle" class="sm" style="font-weight:600">Breadboard</text>
+      <text x="550" y="364" text-anchor="middle" class="xs">كل صف: 5 فتحات متوصلة ببعض</text>
+      <!-- jumpers: straight lines pin -> hole 1 -->
+      <g fill="none" stroke-width="3" stroke-linecap="round">
+        <line x1="200" y1="92" x2="404" y2="92" stroke="var(--vcc)"/><line x1="200" y1="150" x2="404" y2="150" stroke="var(--scl)"/>
+        <line x1="200" y1="208" x2="404" y2="208" stroke="var(--sda)"/><line x1="200" y1="266" x2="404" y2="266" stroke="var(--gnd)"/>
+      </g>
+      <g stroke="var(--boxline)" stroke-width="1.5" fill="none">
+        <rect x="395" y="82" width="170" height="20" rx="4"/><rect x="395" y="140" width="170" height="20" rx="4"/><rect x="395" y="198" width="170" height="20" rx="4"/><rect x="395" y="256" width="170" height="20" rx="4"/><rect x="395" y="314" width="170" height="20" rx="4" stroke-dasharray="5 4"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="404" cy="92" r="3.5"/><circle cx="440" cy="92" r="3.5"/><circle cx="476" cy="92" r="2.5"/><circle cx="512" cy="92" r="2.5"/><circle cx="548" cy="92" r="2.5"/>
+        <circle cx="404" cy="150" r="3.5"/><circle cx="440" cy="150" r="3.5"/><circle cx="476" cy="150" r="2.5"/><circle cx="512" cy="150" r="2.5"/><circle cx="548" cy="150" r="2.5"/>
+        <circle cx="404" cy="208" r="3.5"/><circle cx="440" cy="208" r="3.5"/><circle cx="476" cy="208" r="2.5"/><circle cx="512" cy="208" r="2.5"/><circle cx="548" cy="208" r="2.5"/>
+        <circle cx="404" cy="266" r="3.5"/><circle cx="440" cy="266" r="3.5"/><circle cx="476" cy="266" r="2.5"/><circle cx="512" cy="266" r="2.5"/><circle cx="548" cy="266" r="2.5"/>
+        <circle cx="440" cy="324" r="3.5" style="fill:var(--muted)"/>
+      </g>
+      <!-- probe wires leave from hole 2 -->
+      <g fill="none" stroke-width="3" stroke-linecap="round">
+        <path d="M440 92 L440 66 L600 66 L600 92 L736 92" stroke="var(--vcc)"/>
+        <path d="M440 150 L440 124 L610 124 L610 150 L736 150" stroke="var(--scl)"/>
+        <path d="M440 208 L440 182 L620 182 L620 208 L736 208" stroke="var(--sda)"/>
+        <path d="M440 266 L440 240 L630 240 L630 266 L736 266" stroke="var(--gnd)"/>
+        <path d="M440 324 L736 324" stroke="var(--muted)" stroke-dasharray="6 5"/>
+      </g>
+      <g class="xs">
+        <text x="520" y="60" text-anchor="middle">أحمر (VCC)</text><text x="525" y="118" text-anchor="middle">أصفر (SCL)</text><text x="530" y="176" text-anchor="middle">أخضر (SDA)</text><text x="535" y="234" text-anchor="middle">أسود (GND)</text>
+        <text x="736" y="304" text-anchor="end" style="fill:var(--warn)">السلك الخامس: لوحده من غير توصيل</text>
+      </g>
+      <g class="pn" style="font-size:11px"><text x="404" y="78">3V3</text><text x="404" y="136">D22</text><text x="404" y="194">D21</text><text x="404" y="252">GND</text><text x="404" y="310" style="fill:var(--warn)">فاضي</text></g>
+      <text x="550" y="396" text-anchor="middle" class="xs">الجامبر في فتحة 1، وسلك الحساس في فتحة 2 من نفس الصف</text>
+    </svg>
+    </div>
+    <figcaption><b>رسم 2 — الاختبار على البريدبورد (من غير مروحة ولا بوكس):</b> جامبر من 3V3 لصف، ومن GND لصف، ومن D21 لصف، ومن D22 لصف. وفي كل صف سلك الحساس اللي بنفس اللون. السلك الخامس ما يتحطش في أي صف مع حاجة، واعزله بشريط لو سايب. لو لوحتك رجلها مرتبة مختلف شوية، اتبع الأسماء المطبوعة عليها (3V3 وD21 وD22 وGND).</figcaption>
+  </figure>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 760 360" role="img" aria-label="رسم 3: السلك الخامس بتاع إيه؟ شجرة قرار: لو مقشور فضي فهو درع الكابل، لو ملوّن فهو ADR أو ALERT، ولو مش عارف ما توصلوش">
+      <defs><marker id="ar3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+      <rect x="290" y="14" width="180" height="40" rx="8" fill="var(--box)" stroke="var(--warn)" stroke-width="2"/>
+      <text x="380" y="39" text-anchor="middle" class="sm" style="font-weight:600">السلك الخامس بتاع إيه؟</text>
+      <line x1="380" y1="54" x2="380" y2="80" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+
+      <rect x="250" y="84" width="260" height="46" rx="8" fill="var(--box)" stroke="var(--boxline)" stroke-width="1.5"/>
+      <text x="380" y="104" text-anchor="middle" class="sm">مقشور / فضي أو مجدول؟</text><text x="380" y="120" text-anchor="middle" class="xs">(مفيش عازل ملوّن عليه)</text>
+
+      <line x1="250" y1="107" x2="150" y2="107" stroke="currentColor" stroke-width="2"/><line x1="150" y1="107" x2="150" y2="170" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+      <text x="200" y="100" text-anchor="middle" class="xs">أيوه</text>
+      <rect x="20" y="174" width="260" height="120" rx="8" fill="var(--box)" stroke="var(--ok)" stroke-width="2"/>
+      <text x="150" y="196" text-anchor="middle" class="sm" style="font-weight:600">درع الكابل (Shield)</text>
+      <text x="150" y="216" text-anchor="middle" class="xs">وصّله بـ GND عند الـESP32 بس،</text>
+      <text x="150" y="232" text-anchor="middle" class="xs">ومن ناحية الحساس سيبه فاصل ومعزول.</text>
+      <text x="150" y="252" text-anchor="middle" class="xs">أو اعزله وسيبه خالص لو مش لازم.</text>
+      <text x="150" y="276" text-anchor="middle" class="xs" style="fill:var(--warn)">ما توصّلوش من الناحيتين</text>
+
+      <line x1="510" y1="107" x2="610" y2="107" stroke="currentColor" stroke-width="2"/><line x1="610" y1="107" x2="610" y2="170" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+      <text x="560" y="100" text-anchor="middle" class="xs">لا، ليه لون (أبيض/أزرق/بني...)</text>
+      <rect x="480" y="174" width="260" height="170" rx="8" fill="var(--box)" stroke="var(--warn)" stroke-width="2"/>
+      <text x="610" y="196" text-anchor="middle" class="sm" style="font-weight:600">غالبًا ADR أو ALERT</text>
+      <text x="610" y="216" text-anchor="middle" class="xs">(دبابيس اختيارية في شريحة SHT31)</text>
+      <text x="610" y="238" text-anchor="middle" class="xs">1) سيبه من غير توصيل واعزله.</text>
+      <text x="610" y="256" text-anchor="middle" class="xs">2) شغّل I²C scanner: لازم يظهر 0x44 أو 0x45.</text>
+      <text x="610" y="274" text-anchor="middle" class="xs">3) لو ما ظهرش وباقي الأسلاك سليمة:</text>
+      <text x="610" y="290" text-anchor="middle" class="xs">جرّب توصيله بـ GND (يثبّت العنوان 0x44).</text>
+      <text x="610" y="316" text-anchor="middle" class="xs" style="fill:var(--warn)">ماتوصّلوش بـ 3V3 ولا بأي GPIO</text>
+      <text x="610" y="332" text-anchor="middle" class="xs" style="fill:var(--warn)">إلا لو وصّفه الكتالوج كده</text>
+
+      <rect x="300" y="174" width="160" height="120" rx="8" fill="var(--box)" stroke="var(--boxline)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="380" y="198" text-anchor="middle" class="sm" style="font-weight:600">مش عارف؟</text>
+      <text x="380" y="220" text-anchor="middle" class="xs">ما توصّلوش خالص.</text>
+      <text x="380" y="238" text-anchor="middle" class="xs">صوّر طرف الكابل وألوان</text>
+      <text x="380" y="254" text-anchor="middle" class="xs">الأسلاك والملصق (لو فيه)</text>
+      <text x="380" y="270" text-anchor="middle" class="xs">وابعتلي أحدد لك بالظبط.</text>
+    </svg>
+    </div>
+    <figcaption><b>رسم 3 — السلك الخامس.</b> الحساس بيشتغل بـ4 أسلاك بس (3V3 وGND وSDA وSCL)، فالخامس مش لازم لشغلنا. صفحة المنتج اللي اشتريته منها مفيهاش ألوان الأسلاك ولا وظيفة الخامس. مرجع قريب: بروب SHT31 المقاوم للماء من DFRobot (SEN0385) أسلاكه أحمر VCC، أسود GND، أخضر SDA، أصفر SCL، ودبوس ADR لتحديد العنوان (0x44 لو متوصل بـ GND). ده مجرد مرجع قريب مش مواصفات حسابك، فاقرا الملصق اللي على جسم الحساس (الشريط الفضي) وقارن الألوان قبل التوصيل.</figcaption>
+  </figure>
+
+  <section class="card warn">
+    <h2>قبل ما تشغّل: الألوان</h2>
+    <ul>
+      <li><b>الخطأ الوحيد الخطير:</b> عكس VCC وGND ممكن يحرق الحساس. تأكد من ألوانهم الأول.</li>
+      <li><b>SDA وSCL لو اتبدلوا:</b> مفيش ضرر، الحساس بس مش هيظهر. بدّلهم وجرّب تاني.</li>
+      <li><b>الألوان الشائعة:</b> أحمر VCC، أسود GND، أخضر SDA، أصفر SCL. بس بعض الموردين بيخلّوا SDA أزرق. الألوان مش معيار ثابت.</li>
+      <li>لو ورقة الكتالوج أو الملصق اللي على الكابل بيقول حاجة مختلفة، **اتّبعه هو**، مش الرسم ده.</li>
+      <li>الحساس على <b>3V3</b> (مش 5V).</li>
+    </ul>
+  </section>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 760 430" role="img" aria-label="قطاع في البوكس: هوا الصوبة بيدخل من تحت، يعدّي على البروب، وتسحبه المروحة لفوق. حجرة الإلكترونيات مقفولة على اليمين.">
+      <defs><marker id="ar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--air)"/></marker></defs>
+
+      <!-- hanger -->
+      <g stroke="var(--boxline)" stroke-width="2" fill="none"><line x1="500" y1="62" x2="500" y2="34"/><line x1="660" y1="62" x2="660" y2="34"/><line x1="500" y1="34" x2="660" y2="34" stroke-dasharray="5 4"/></g>
+      <text x="580" y="24" text-anchor="middle" class="xs">تعليق بسلسلة، بعيد عن الحيطان والأوراق</text>
+
+      <!-- outer box -->
+      <rect x="40" y="62" width="680" height="300" rx="10" fill="var(--box)" stroke="var(--boxline)" stroke-width="2"/>
+      <line x1="430" y1="62" x2="430" y2="362" stroke="var(--boxline)" stroke-width="5"/>
+      <text x="56" y="86" class="sm" style="font-weight:600">حجرة الحساس (الهوا بيعدّي)</text>
+      <text x="446" y="86" class="sm" style="font-weight:600">حجرة الإلكترونيات (مقفولة)</text>
+
+      <!-- fan + exit -->
+      <rect x="270" y="104" width="130" height="30" rx="4" fill="var(--box)" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="335" cy="119" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="262" y="116" text-anchor="end" class="sm">مروحة 80 مم</text>
+      <text x="262" y="132" text-anchor="end" class="xs">(بتسحب لفوق)</text>
+      <line x1="320" y1="62" x2="350" y2="62" stroke="var(--box)" stroke-width="6"/>
+      <line x1="335" y1="102" x2="335" y2="36" stroke="var(--air)" stroke-width="3" marker-end="url(#ar2)"/>
+      <text x="348" y="46" class="xs">هوا طالع</text>
+      <text x="335" y="154" text-anchor="middle" class="xs" style="fill:var(--vcc)">أسلاك المروحة ←</text>
+
+      <!-- probe -->
+      <rect x="130" y="186" width="40" height="116" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="137" y="196" width="26" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="184" y="206" class="sm" style="font-weight:600">بروب SHT31</text>
+      <text x="184" y="224" class="xs">في نص مجرى الهوا</text>
+      <text x="184" y="238" class="xs">مش ملاصق للجدار</text>
+      <path d="M170 290 C 260 300, 340 292, 430 270" stroke="var(--sda)" stroke-width="2.5" fill="none"/>
+      <text x="250" y="320" class="xs">كابل البروب يعدّي الفاصل لحد الـGland</text>
+
+      <!-- intake -->
+      <line x1="70" y1="362" x2="240" y2="362" stroke="var(--box)" stroke-width="6"/>
+      <g stroke="var(--boxline)" stroke-width="2"><line x1="76" y1="356" x2="92" y2="368"/><line x1="104" y1="356" x2="120" y2="368"/><line x1="132" y1="356" x2="148" y2="368"/><line x1="160" y1="356" x2="176" y2="368"/><line x1="188" y1="356" x2="204" y2="368"/><line x1="216" y1="356" x2="232" y2="368"/></g>
+      <line x1="150" y1="412" x2="150" y2="312" stroke="var(--air)" stroke-width="3" marker-end="url(#ar2)"/>
+      <text x="164" y="398" class="xs">هوا الصوبة داخل</text>
+      <text x="56" y="424" class="xs">فتحة تحت بشبكة حشرات وظلّة، فالشمس والرش ما يوصلوش للبروب</text>
+
+      <!-- electronics box -->
+      <rect x="470" y="110" width="220" height="190" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+      <text x="580" y="132" text-anchor="middle" class="sm" style="font-weight:600">بوكس IP65</text>
+      <rect x="510" y="148" width="140" height="92" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="580" y="180" text-anchor="middle" class="sm">ESP32</text>
+      <text x="580" y="198" text-anchor="middle" class="xs">+ Terminal / لوحة توصيل</text>
+      <text x="580" y="216" text-anchor="middle" class="xs">+ مكثف (ومقاومتين لو لزم)</text>
+      <rect x="462" y="262" width="12" height="16" fill="currentColor"/>
+      <path d="M335 164 C 335 220, 420 240, 466 244" stroke="var(--vcc)" stroke-width="2.5" fill="none"/>
+      <rect x="572" y="294" width="16" height="12" fill="currentColor"/>
+      <line x1="580" y1="306" x2="580" y2="404" stroke="currentColor" stroke-width="2.5"/>
+      <text x="594" y="398" class="xs">كابل USB للشاحن (Gland)</text>
+    </svg>
+    </div>
+    <figcaption>الهوا بيدخل من تحت، يعدّي على البروب، وبعدين المروحة تسحبه لفوق. المروحة بعد البروب عشان حرارة موتورها ما تتحمّلش على القراءة. الفاصل بيحمي البروب من حرارة الإلكترونيات. البوكس أبيض لعكس الشمس.</figcaption>
+  </figure>
+
+  <div class="cols">
+    <section class="card good">
+      <h2>ترتيب التركيب والاختبار</h2>
+      <ol>
+        <li>وصّل على Breadboard برّه البوكس (الرسم 2): الحساس والـESP32 بس، ومن غير المروحة والسلك الخامس.</li>
+        <li>شغّل <b>I²C scanner</b> من أمثلة Arduino. لازم يظهر العنوان <span class="num">0x44</span> (أو <span class="num">0x45</span>).</li>
+        <li>ارفع <code>esp32-climate.ino</code> بعد ما تكتب الواي فاي وعنوان السيرفر والمفتاح، وتأكد من القراءة في Serial Monitor.</li>
+        <li>سجّل الحساس في <code>config.json</code> على كمبيوتر المزرعة وشوفه في الإعدادات ← الحساسات.</li>
+        <li>ضيف المروحة والمكثف، وتأكد إن الـESP32 ما بيعيدش التشغيل.</li>
+        <li>انقل لحام أو Terminal Block جوه البوكس، واقفل، وعلّق وشوف القراءة مقابل جهاز حرارة تاني.</li>
+      </ol>
+    </section>
+    <section class="card warn">
+      <h2>لو حصل كده</h2>
+      <ul>
+        <li><b>الحساس مش ظاهر:</b> بدّل SDA وSCL، وتأكد من 3V3 وGND.</li>
+        <li><b>الـESP32 بيعيد التشغيل لما المروحة تشتغل:</b> زوّد المكثف، أو شغّل المروحة من 5V منفصل (GND مشترك).</li>
+        <li><b>القراءة أعلى من الصوبة بفرق ثابت:</b> شمس على البوكس أو حرارة من الإلكترونيات. زوّد الظلّة والفاصل.</li>
+        <li><b>القراءة بتتقطع:</b> ضيف المقاومتين 4.7kΩ.</li>
+        <li><b>ماتوصّلش المروحة بدبوس GPIO ولا بـ3V3.</b></li>
+      </ul>
+    </section>
+  </div>
+</div>
